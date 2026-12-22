@@ -7,7 +7,7 @@ describe("isBuffer", () => {
     beforeAll(() => {
       // Ensure Node.js environment
       (global as any).process = {
-        versions: { node: "16.0.0" }
+        versions: { node: "16.0.0" },
       };
     });
 

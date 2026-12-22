@@ -6,7 +6,8 @@ export interface ArrayConstraints {
   unique?: boolean;
 }
 
-const isArrayOf = <A>(itemGuard: Guard<A>, constraints?: ArrayConstraints): Guard<A[]> =>
+const isArrayOf =
+  <A>(itemGuard: Guard<A>, constraints?: ArrayConstraints): Guard<A[]> =>
   (x: unknown): x is A[] => {
     if (!Array.isArray(x)) {
       return false;

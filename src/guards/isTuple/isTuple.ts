@@ -1,6 +1,8 @@
 import type { Guard, TypeOf } from "../types";
 
-export function isTuple<T extends readonly [Guard<unknown>, ...Guard<unknown>[]]>(guards: T): Guard<{ [K in keyof T]: TypeOf<T[K]> }> {
+export function isTuple<T extends readonly [Guard<unknown>, ...Guard<unknown>[]]>(
+  guards: T,
+): Guard<{ [K in keyof T]: TypeOf<T[K]> }> {
   return (value: unknown): value is { [K in keyof T]: TypeOf<T[K]> } => {
     if (!Array.isArray(value)) {
       return false;

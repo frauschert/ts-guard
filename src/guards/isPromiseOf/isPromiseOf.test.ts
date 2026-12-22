@@ -28,15 +28,7 @@ describe("isPromiseOf", () => {
 
   it("should return a Promise resolving to false for non-promise inputs", async () => {
     const isNumberPromise = isPromiseOf(isNumber());
-    const nonPromises: unknown[] = [
-      null,
-      undefined,
-      42,
-      "str",
-      {},
-      { then: () => {} },
-      { then: 42 },
-    ];
+    const nonPromises: unknown[] = [null, undefined, 42, "str", {}, { then: () => {} }, { then: 42 }];
 
     for (const input of nonPromises) {
       const result = isNumberPromise(input);
@@ -63,7 +55,7 @@ describe("isPromiseOf", () => {
     const promiseLike = {
       then<TResult1 = number, TResult2 = never>(
         onfulfilled?: ((value: number) => TResult1 | PromiseLike<TResult1>) | null,
-        _onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
+        _onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
       ) {
         return Promise.resolve(7).then(onfulfilled);
       },
