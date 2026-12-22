@@ -54,12 +54,8 @@ const isOptional = <T>(guard: Guard<T>) =>
 ### Object Guard Pattern
 Uses `PropertyGuards<T>` mapped type to ensure each property has a corresponding guard. See [src/guards/isObject/isObject.ts](../src/guards/isObject/isObject.ts).
 
-## TypeScript Paths
-Use path aliases in source code:
-- `@guards/*` → `src/guards/*`
-- `@types` → `src/types`
-
-These are defined in [tsconfig.json](../tsconfig.json) and should be used for imports within `src/`.
+## Imports
+Use relative imports within `src/` (e.g., `./guards/primitive`, `../types`). Do **not** use TypeScript path aliases (`paths` in `tsconfig.json`) because `tsc` does not rewrite them in emitted `lib/` output.
 
 ## Development Workflow
 
@@ -114,7 +110,7 @@ npm run format:check  # Check formatting
 ## Important Conventions
 - **Never** call guards directly in other guards without invoking them (guards are factories)
 - Entry point files (`primitive.ts`, `compound.ts`, `node.ts`) only contain re-exports, no logic
-- The main `index.ts` exports from `@guards/*` using path aliases
+- The main `index.ts` exports from `./guards/*` using relative imports (not path aliases)
 - Type exports (`Guard`, `TypeOf`) must be available in all entry points
 - Maintain tree-shaking: set `"sideEffects": false` in package.json
 - Build output (`lib/`) mirrors `src/` structure for proper entry point resolution

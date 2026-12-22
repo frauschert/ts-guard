@@ -26,7 +26,7 @@
     "lib/**/*"
   ],
   "scripts": {
-    "build": "rm -rf ./lib && tsc --project tsconfig.json",
+    "build": "node -e \"require('fs').rmSync('./lib', { recursive: true, force: true })\" && tsc --project tsconfig.json",
     "test": "jest",
     "format": "prettier --write src/**/*.ts",
     "format:check": "prettier src/**/*.ts",

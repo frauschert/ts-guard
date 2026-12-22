@@ -22,13 +22,7 @@
     "noUnusedParameters": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
-    "isolatedModules": true,
-
-    "baseUrl": ".",
-    "paths": {
-      "@guards/*": ["src/guards/*"],
-      "@types": ["src/types"]
-    }
+    "isolatedModules": true
   },
   "include": [
     "./src"
