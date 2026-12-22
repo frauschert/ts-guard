@@ -95,12 +95,16 @@ describe("built package (lib/) consumer smoke test", () => {
     expect(primitive.isBoolean()(true)).toBe(true);
   });
 
-  it("should load and run the './compound' entry point via CommonJS require", () => {
+  it("should load and run the './compound' entry point via CommonJS require", async () => {
     const compound = require(path.resolve(rootDir, pkg.exports["./compound"].default));
     const primitive = require(path.resolve(rootDir, pkg.exports["./primitive"].default));
 
     expect(compound.isArrayOf(primitive.isNumber())([1, 2])).toBe(true);
     expect(compound.isObject({ ok: primitive.isBoolean() })({ ok: true })).toBe(true);
+    expect(compound.isPromise()(Promise.resolve(1))).toBe(true);
+    expect(compound.isPromise()({ then: () => {} })).toBe(false);
+    await expect(compound.isPromiseOf(primitive.isNumber())(Promise.resolve(42))).resolves.toBe(true);
+    await expect(compound.isPromiseOf(primitive.isNumber())(Promise.resolve("no"))).resolves.toBe(false);
   });
 
   it("should load and run the './node' entry point via CommonJS require", () => {

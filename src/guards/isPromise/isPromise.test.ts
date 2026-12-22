@@ -1,35 +1,75 @@
+import vm from "vm";
 import { isPromise } from "./isPromise";
 import { isNumber } from "../isNumber/isNumber";
+import { isObject } from "../isObject/isObject";
 import { isString } from "../isString/isString";
+import { isUnion } from "../isUnion/isUnion";
 
 describe("isPromise", () => {
-  it("should validate basic promises without value guard", () => {
-    const promise = Promise.resolve(42);
-    const notPromise = { then: () => {} };
-    
-    expect(isPromise()(promise)).toBe(true);
-    expect(isPromise()(notPromise)).toBe(false);
-    expect(isPromise()(null)).toBe(false);
-    expect(isPromise()(undefined)).toBe(false);
-    expect(isPromise()({ then: 42 })).toBe(false);
+  it("should synchronously return true for native promises and promise-like objects", () => {
+    const resolved = Promise.resolve(42);
+    const pending = new Promise<void>(() => {});
+    const crossRealm = vm.runInNewContext("Promise.resolve(42)");
+    const promiseLike = {
+      then: () => {},
+      catch: () => {},
+    };
+
+    const guard = isPromise();
+
+    for (const candidate of [resolved, pending, crossRealm, promiseLike]) {
+      const result = guard(candidate);
+      expect(typeof result).toBe("boolean");
+      expect(result).toBe(true);
+    }
   });
 
-  it("should validate promises with value guard", async () => {
-    const numberPromise = Promise.resolve(42);
-    const stringPromise = Promise.resolve("test");
-    const isNumberPromise = isPromise(isNumber());
-    const isStringPromise = isPromise(isString());
+  it("should return false for bare thenables and non-promise values", () => {
+    const guard = isPromise();
+    const cases: unknown[] = [
+      { then: () => {} },
+      { catch: () => {} },
+      { then: 42 },
+      { then: () => {}, catch: 42 },
+      null,
+      undefined,
+      0,
+      42,
+      "promise",
+      true,
+      {},
+      [],
+      () => Promise.resolve(1),
+    ];
 
-    await expect(isNumberPromise(numberPromise)).resolves.toBe(true);
-    await expect(isNumberPromise(stringPromise)).resolves.toBe(false);
-    await expect(isStringPromise(stringPromise)).resolves.toBe(true);
-    await expect(isStringPromise(numberPromise)).resolves.toBe(false);
+    for (const value of cases) {
+      const result = guard(value);
+      expect(typeof result).toBe("boolean");
+      expect(result).toBe(false);
+    }
   });
 
-  it("should handle rejected promises", async () => {
-    const rejectedPromise = Promise.reject(new Error("test error"));
-    const isNumberPromise = isPromise(isNumber());
+  it("should compose cleanly with synchronous guards", () => {
+    const isWithPending = isObject({ pending: isPromise() });
+    const isStringOrPromise = isUnion([isString(), isPromise()]);
 
-    await expect(isNumberPromise(rejectedPromise)).resolves.toBe(false);
+    expect(isWithPending({ pending: Promise.resolve("ok") })).toBe(true);
+    expect(isWithPending({ pending: { then: () => {} } })).toBe(false);
+
+    expect(isStringOrPromise("hello")).toBe(true);
+    expect(isStringOrPromise(Promise.resolve(1))).toBe(true);
+    expect(isStringOrPromise(123)).toBe(false);
+  });
+
+  it("should narrow unknown to Promise<unknown> and reject guard arguments", () => {
+    const val: unknown = Promise.resolve(42);
+    if (isPromise()(val)) {
+      const narrowed: Promise<unknown> = val;
+      expect(narrowed).toBeInstanceOf(Promise);
+    }
+
+    // @ts-expect-error isPromise no longer accepts a value guard argument
+    const invalid = isPromise(isNumber());
+    expect(invalid(Promise.resolve(42))).toBe(true);
   });
 });

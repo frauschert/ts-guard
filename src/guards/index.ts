@@ -5,4 +5,4 @@ export * from "./primitive";
 export * from "./compound";
 
 // Types should be available in all entry points
-export type { Guard, TypeOf } from "./types";
+export type { AsyncGuard, Guard, TypeOf } from "./types";

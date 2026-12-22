@@ -15,6 +15,7 @@ export { isObject } from "./isObject/isObject";
 export { isOneOf } from "./isOneOf/isOneOf";
 export { isOptional } from "./isOptional/isOptional";
 export { isPromise } from "./isPromise/isPromise";
+export { isPromiseOf } from "./isPromiseOf/isPromiseOf";
 export { isRecord } from "./isRecord/isRecord";
 export { isRegExp } from "./isRegExp/isRegExp";
 export { isSet } from "./isSet/isSet";
