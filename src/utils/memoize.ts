@@ -5,37 +5,79 @@ export interface MemoizeOptions {
   keyFn?: (value: unknown) => string;
 }
 
-export function memoize<T>(guard: Guard<T>, options: MemoizeOptions = {}): Guard<T> {
-  const { maxSize = 1000, keyFn = defaultKeyFn } = options;
-  const cache = new Map<string, boolean>();
+function getFromLru<K>(cache: Map<K, boolean>, key: K): boolean | undefined {
+  if (!cache.has(key)) {
+    return undefined;
+  }
 
-  function defaultKeyFn(value: unknown): string {
-    try {
-      return JSON.stringify(value);
-    } catch {
-      // Fallback for non-serializable values
-      return String(value);
+  const cached = cache.get(key)!;
+  cache.delete(key);
+  cache.set(key, cached);
+  return cached;
+}
+
+function setInLru<K>(cache: Map<K, boolean>, key: K, value: boolean, maxEntries: number): void {
+  if (cache.has(key)) {
+    cache.delete(key);
+  } else if (cache.size >= maxEntries) {
+    const oldest = cache.keys().next();
+    if (!oldest.done) {
+      cache.delete(oldest.value);
     }
   }
 
-  return (value: unknown): value is T => {
-    const key = keyFn(value);
+  cache.set(key, value);
+}
 
-    if (cache.has(key)) {
-      return cache.get(key)!;
+function isWeakMapKey(value: unknown): value is object {
+  return (typeof value === "object" && value !== null) || typeof value === "function";
+}
+
+export function memoize<T>(guard: Guard<T>, options: MemoizeOptions = {}): Guard<T> {
+  const { maxSize = 1000, keyFn } = options;
+  const limit = Number.isNaN(maxSize) ? 0 : Math.floor(maxSize);
+
+  if (limit <= 0) {
+    return (value: unknown): value is T => guard(value);
+  }
+
+  if (keyFn) {
+    const keyCache = new Map<string, boolean>();
+
+    return (value: unknown): value is T => {
+      const key = keyFn(value);
+      const cached = getFromLru(keyCache, key);
+      if (cached !== undefined) {
+        return cached;
+      }
+
+      const result = guard(value);
+      setInLru(keyCache, key, result, limit);
+      return result;
+    };
+  }
+
+  const objectCache = new WeakMap<object, boolean>();
+  const primitiveCache = new Map<unknown, boolean>();
+
+  return (value: unknown): value is T => {
+    if (isWeakMapKey(value)) {
+      if (objectCache.has(value)) {
+        return objectCache.get(value)!;
+      }
+
+      const result = guard(value);
+      objectCache.set(value, result);
+      return result;
+    }
+
+    const cached = getFromLru(primitiveCache, value);
+    if (cached !== undefined) {
+      return cached;
     }
 
     const result = guard(value);
-
-    // Manage cache size
-    if (cache.size >= maxSize) {
-      const firstKey = cache.keys().next().value;
-      if (firstKey !== undefined) {
-        cache.delete(firstKey);
-      }
-    }
-
-    cache.set(key, result);
+    setInLru(primitiveCache, value, result, limit);
     return result;
   };
 }
