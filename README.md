@@ -84,17 +84,29 @@ Every guard is a **factory function** that returns a `Guard<T>` (`(x: unknown) =
 | `isArrayOf(itemGuard, constraints?)` | `Guard<A[]>` | `{ minLength?, maxLength?, unique? }`; rejects sparse holes |
 | `isTuple(guards)` | `Guard<{ [K in keyof T]: TypeOf<T[K]> }>` | Fixed-length positional validation |
 | `isObject(propertyGuards)` | `Guard<InferredObject<T>>` | Own properties only, rejects arrays/built-ins, infers `?` for `isOptional` |
+| `isStrictObject(propertyGuards)` | `Guard<InferredObject<T>>` | Like `isObject`, but rejects unknown/extra own keys |
+| `isPartial(propertyGuards)` | `Guard<Partial<InferredObject<T>>>` | Makes all properties optional (`undefined` or omitted allowed) |
+| `isPick(propertyGuards, keys)` | `Guard<Pick<InferredObject<T>, K>>` | Validates only the picked subset of keys |
+| `isOmit(propertyGuards, keys)` | `Guard<Omit<InferredObject<T>, K>>` | Validates all keys except the omitted subset |
+| `isPlainObject()` | `Guard<Record<string, unknown>>` | Accepts `{}`, `Object.create(null)`, and cross-realm plain objects |
 | `isRecord(valueGuard)` | `Guard<Record<string, T>>` | Plain objects only (including `Object.create(null)`) |
 | `isMap(keyGuard, valueGuard)` | `Guard<Map<K, V>>` | Cross-realm brand-checked |
 | `isSet(guard)` | `Guard<Set<T>>` | Cross-realm brand-checked |
+| `isTypedArray()` | `Guard<TypedArray>` | Matches all 11 standard ES2020 TypedArrays; rejects `DataView` |
 
 ### Composition & Literals (`@frauschert/ts-guard/compound`)
 
 | Guard | Type | Notes |
 | --- | --- | --- |
 | `isUnion(guards)` | `Guard<TypeOf<T[number]>>` | Accepts mutable or `readonly` (`as const`) tuples |
+| `isDiscriminatedUnion(key, variants)` | `Guard<TypeOf<V[keyof V]>>` | O(1) `Map` dispatch on string/number discriminator (prototype-safe) |
 | `isIntersection(guards)` | `Guard<Intersection<T>>` | Accepts mutable or `readonly` (`as const`) tuples |
 | `isOptional(guard)` | `Guard<T \| undefined>` | Allows `undefined` or values matching `guard` |
+| `isNullable(guard)` | `Guard<T \| null>` | Allows `null` or values matching `guard` |
+| `isNullish(guard)` | `Guard<T \| null \| undefined>` | Allows `null`, `undefined`, or values matching `guard` |
+| `isNot(guard)` | `<U>(x: U) => x is Exclude<U, T>` | Negates a guard and narrows unions / `.filter()` |
+| `isLazy(getGuard)` | `Guard<T>` | Lazily resolves and caches a guard for recursive types |
+| `assertGuard(guard, value, message?)` | `asserts value is T` | Throws `TypeError` when `guard(value)` returns `false` |
 | `isLiteral(value)` | `Guard<T>` | Strict equality for primitives (`string`, `number`, `boolean`, `bigint`) |
 | `isOneOf(values)` | `Guard<T[number]>` | Matches any primitive in a non-empty tuple |
 | `isEnum(enumObj)` | `Guard<T[keyof T]>` | Supports TS enums (including negative/float numeric) and `as const` objects |
@@ -136,6 +148,7 @@ const isRole = isOneOf(["admin", "user", "guest"] as const);
 | `isUUID(constraints?)` | `Guard<string>` | RFC 4122/9562 (versions `1`–`8`, variant `[89ab]`); `{ version?, allowNil?, allowMax? }` |
 | `isHexColor()` | `Guard<string>` | Supports `#RGB`, `#RGBA`, `#RRGGBB`, and `#RRGGBBAA` |
 | `isURLString(constraints?)` | `Guard<string>` | Validates parseable URL strings; `{ protocols? }` |
+| `isJSON()` | `Guard<JsonValue>` | Validates finite JSON values; allows DAGs, rejects cycles & sparse arrays |
 
 ### Promises (`@frauschert/ts-guard/compound`)
 

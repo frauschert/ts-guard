@@ -1,23 +1,11 @@
 import type { Guard } from "../types";
+import { isPlainObject } from "../isPlainObject/isPlainObject";
 
-const objectToString = Object.prototype.toString;
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-
-  const proto = Object.getPrototypeOf(value);
-  if (proto === null || proto === Object.prototype) {
-    return true;
-  }
-
-  return Object.getPrototypeOf(proto) === null && objectToString.call(value) === "[object Object]";
-}
+const checkPlainObject = isPlainObject();
 
 export function isRecord<T>(valueGuard: Guard<T>): Guard<Record<string, T>> {
   return (x: unknown): x is Record<string, T> => {
-    if (!isPlainObject(x)) {
+    if (!checkPlainObject(x)) {
       return false;
     }
 

@@ -1,12 +1,12 @@
 import type { Guard } from "../types";
 
-type PropertyGuards<T extends Record<string, unknown>> = {
+export type PropertyGuards<T extends Record<string, unknown>> = {
   [K in keyof T]-?: Guard<T[K]>;
 };
 
-type Simplify<T> = { [K in keyof T]: T[K] } & {};
+export type Simplify<T> = { [K in keyof T]: T[K] } & {};
 
-type InferredObject<T extends Record<string, unknown>> = Simplify<
+export type InferredObject<T extends Record<string, unknown>> = Simplify<
   { [K in keyof T as undefined extends T[K] ? never : K]: T[K] } & {
     [K in keyof T as undefined extends T[K] ? K : never]?: T[K];
   }
@@ -15,7 +15,7 @@ type InferredObject<T extends Record<string, unknown>> = Simplify<
 const hasOwn = Object.prototype.hasOwnProperty;
 const objectToString = Object.prototype.toString;
 
-function isObjectCandidate(x: unknown): x is Record<string, unknown> {
+export function isObjectCandidate(x: unknown): x is Record<string, unknown> {
   return typeof x === "object" && x !== null && !Array.isArray(x) && objectToString.call(x) === "[object Object]";
 }
 

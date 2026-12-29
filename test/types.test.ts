@@ -3,33 +3,46 @@ import {
   type Guard,
   type MemoizeOptions,
   type TypeOf,
+  assertGuard,
   isArray,
   isArrayOf,
   isBigInt,
   isBoolean,
   isDate,
   isDefined,
+  isDiscriminatedUnion,
   isEmail,
   isEnum,
   isError,
   isHexColor,
   isInstanceOf,
   isIntersection,
+  isJSON,
+  isLazy,
   isLiteral,
   isMap,
+  isNot,
   isNull,
+  isNullable,
+  isNullish,
   isNumber,
   isObject,
+  isOmit,
   isOneOf,
   isOptional,
+  isPartial,
+  isPick,
+  isPlainObject,
   isPromise,
   isPromiseOf,
   isRecord,
   isRegExp,
   isSet,
+  isStrictObject,
   isString,
   isSymbol,
   isTuple,
+  isTypedArray,
   isURL,
   isURLString,
   isUndefined,
@@ -51,8 +64,10 @@ import type {
   AsyncGuard as CompoundAsyncGuard,
   EnumLike,
   Guard as CompoundGuard,
+  JsonValue,
   Primitive,
   TypeOf as CompoundTypeOf,
+  TypedArray,
   URLConstraints,
   UUIDConstraints,
   UUIDVersion,
@@ -208,5 +223,53 @@ describe("compile-time type inference", () => {
     assertType<AssertEqual<typeof _ctor, AbstractConstructor<Base>>>(true);
 
     expect([strOpts, numOpts, bigOpts, arrOpts, urlOpts, uuidOpts, memoOpts, prim, enumObj]).toHaveLength(9);
+  });
+
+  it("should infer exact types for new combinators and guards", () => {
+    const _nullable = isNullable(isString());
+    const _nullish = isNullish(isNumber());
+    const _plain = isPlainObject();
+    const _json = isJSON();
+    const _typedArr = isTypedArray();
+    const _lazy = isLazy(() => isString());
+
+    const shape = {
+      id: isNumber(),
+      name: isString(),
+      email: isOptional(isString()),
+    };
+    const _strict = isStrictObject(shape);
+    const _partial = isPartial(shape);
+    const _picked = isPick(shape, ["id", "name"]);
+    const _omitted = isOmit(shape, ["email"]);
+    const _disc = isDiscriminatedUnion("kind", {
+      a: isObject({ kind: isLiteral("a"), value: isNumber() }),
+      b: isObject({ kind: isLiteral("b"), label: isString() }),
+    });
+
+    assertType<AssertEqual<TypeOf<typeof _nullable>, string | null>>(true);
+    assertType<AssertEqual<TypeOf<typeof _nullish>, number | null | undefined>>(true);
+    assertType<AssertEqual<TypeOf<typeof _plain>, Record<string, unknown>>>(true);
+    assertType<AssertEqual<TypeOf<typeof _json>, JsonValue>>(true);
+    assertType<AssertEqual<TypeOf<typeof _typedArr>, TypedArray>>(true);
+    assertType<AssertEqual<TypeOf<typeof _lazy>, string>>(true);
+    assertType<AssertEqual<TypeOf<typeof _strict>, { id: number; name: string; email?: string | undefined }>>(true);
+    assertType<AssertEqual<TypeOf<typeof _partial>, { id?: number; name?: string; email?: string | undefined }>>(true);
+    assertType<AssertEqual<TypeOf<typeof _picked>, { id: number; name: string }>>(true);
+    assertType<AssertEqual<TypeOf<typeof _omitted>, { id: number; name: string }>>(true);
+    assertType<AssertEqual<TypeOf<typeof _disc>, { kind: "a"; value: number } | { kind: "b"; label: string }>>(true);
+
+    const mixed: string | number = 10;
+    const isNotStr = isNot(isString());
+    if (isNotStr(mixed)) {
+      const _num: number = mixed;
+      assertType<AssertEqual<typeof _num, number>>(true);
+    }
+
+    const unknownVal: unknown = "ok";
+    assertGuard(isString(), unknownVal);
+    const _asserted: string = unknownVal;
+    assertType<AssertEqual<typeof _asserted, string>>(true);
+    expect(_asserted).toBe("ok");
   });
 });
