@@ -1,4 +1,4 @@
-import { Guard } from "../types";
+import type { Guard } from "../types";
 
 export interface ArrayConstraints {
   minLength?: number;
@@ -6,14 +6,12 @@ export interface ArrayConstraints {
   unique?: boolean;
 }
 
+const hasOwn = Object.prototype.hasOwnProperty;
+
 const isArrayOf =
   <A>(itemGuard: Guard<A>, constraints?: ArrayConstraints): Guard<A[]> =>
   (x: unknown): x is A[] => {
     if (!Array.isArray(x)) {
-      return false;
-    }
-
-    if (!x.every(itemGuard)) {
       return false;
     }
 
@@ -25,9 +23,25 @@ const isArrayOf =
       if (constraints.maxLength !== undefined && x.length > constraints.maxLength) {
         return false;
       }
+    }
 
-      if (constraints.unique && new Set(x).size !== x.length) {
+    const seen = constraints?.unique ? new Set<unknown>() : undefined;
+
+    for (let i = 0; i < x.length; i++) {
+      if (!hasOwn.call(x, i)) {
         return false;
+      }
+
+      const item = x[i];
+      if (!itemGuard(item)) {
+        return false;
+      }
+
+      if (seen) {
+        if (seen.has(item)) {
+          return false;
+        }
+        seen.add(item);
       }
     }
 

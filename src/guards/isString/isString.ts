@@ -8,6 +8,10 @@ export interface StringConstraints {
 }
 
 export function isString(constraints?: StringConstraints): Guard<string> {
+  const rawPattern = constraints?.pattern;
+  const isStatefulPattern = Boolean(rawPattern && (rawPattern.global || rawPattern.sticky));
+  const pattern = rawPattern && isStatefulPattern ? new RegExp(rawPattern.source, rawPattern.flags) : rawPattern;
+
   return (value: unknown): value is string => {
     if (typeof value !== "string") {
       return false;
@@ -27,8 +31,13 @@ export function isString(constraints?: StringConstraints): Guard<string> {
       return false;
     }
 
-    if (constraints.pattern && !constraints.pattern.test(stringToTest)) {
-      return false;
+    if (pattern) {
+      if (isStatefulPattern) {
+        pattern.lastIndex = 0;
+      }
+      if (!pattern.test(stringToTest)) {
+        return false;
+      }
     }
 
     return true;
