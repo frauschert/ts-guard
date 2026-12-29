@@ -1,9 +1,7 @@
-import { Primitive } from "../../types";
-import { Guard } from "../types";
+import type { Primitive } from "../../types";
+import type { Guard } from "../types";
 
-const isOneOf =
-  <U extends Primitive, T extends readonly [U, ...U[]]>(values: T): Guard<T[number]> =>
-  (x: unknown): x is T[number] =>
-    values.some((v) => v === x);
-
-export { isOneOf };
+export function isOneOf<U extends Primitive, T extends readonly [U, ...U[]]>(values: T): Guard<T[number]> {
+  const validValues = new Set<unknown>(values);
+  return (x: unknown): x is T[number] => validValues.has(x);
+}
