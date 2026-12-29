@@ -142,11 +142,24 @@ describe("built package (lib/) consumer smoke test", () => {
     expect(node.isStream()(new Readable())).toBe(true);
   });
 
+  it("should load and run the './debug' entry point via CommonJS require", () => {
+    const debug = require(path.resolve(rootDir, pkg.exports["./debug"].require.default));
+    const primitive = require(path.resolve(rootDir, pkg.exports["./primitive"].require.default));
+
+    const userGuard = debug.explainObject({
+      name: debug.withLabel(primitive.isString(), "string"),
+    });
+    const fail = debug.explain(userGuard, { name: 42 });
+    expect(fail.ok).toBe(false);
+    expect(debug.formatIssues(fail.issues)).toBe("name: expected string, received number");
+  });
+
   it("should load and run all entry points via native Node.js ESM import", () => {
     const mainUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["."].import.default)).href;
     const primitiveUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./primitive"].import.default)).href;
     const compoundUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./compound"].import.default)).href;
     const nodeUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./node"].import.default)).href;
+    const debugUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./debug"].import.default)).href;
 
     const script = `
       import assert from "node:assert/strict";
@@ -156,6 +169,7 @@ describe("built package (lib/) consumer smoke test", () => {
       import * as primitive from ${JSON.stringify(primitiveUrl)};
       import * as compound from ${JSON.stringify(compoundUrl)};
       import * as nodeGuards from ${JSON.stringify(nodeUrl)};
+      import * as debug from ${JSON.stringify(debugUrl)};
 
       assert.equal(main.isString()("hello"), true);
       assert.equal(main.isString()(123), false);
@@ -185,6 +199,11 @@ describe("built package (lib/) consumer smoke test", () => {
       assert.equal(nodeGuards.isBuffer()(Buffer.from("hi")), true);
       assert.equal(nodeGuards.isEventEmitter()(new EventEmitter()), true);
       assert.equal(nodeGuards.isStream()(new Readable()), true);
+
+      const userGuard = debug.explainObject({ name: debug.withLabel(primitive.isString(), "string") });
+      const debugFail = debug.explain(userGuard, { name: 42 });
+      assert.equal(debugFail.ok, false);
+      assert.equal(debug.formatIssues(debugFail.issues), "name: expected string, received number");
     `;
 
     execFileSync(process.execPath, ["--input-type=module", "-e", script], {

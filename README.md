@@ -53,6 +53,7 @@ All entry points export both ESM and CJS builds plus the core types `Guard`, `As
 | `@frauschert/ts-guard/primitive` | Primitive guards, `StringConstraints`, `NumberConstraints`, `BigIntConstraints`, and core types |
 | `@frauschert/ts-guard/compound` | Compound/collection/format/promise guards, `ArrayConstraints`, `AbstractConstructor`, `URLConstraints`, `UUIDConstraints`, `UUIDVersion`, `EnumLike`, `Primitive`, and core types |
 | `@frauschert/ts-guard/node` | Node.js guards (`isBuffer`, `isEventEmitter`, `isStream`) and core types |
+| `@frauschert/ts-guard/debug` | Optional path-aware explain mode (`explain`, `withLabel`, `formatIssues`, `explain*` combinators) |
 
 ```typescript
 import { isString, isNumber } from "@frauschert/ts-guard/primitive";
@@ -107,6 +108,7 @@ Every guard is a **factory function** that returns a `Guard<T>` (`(x: unknown) =
 | `isNot(guard)` | `<U>(x: U) => x is Exclude<U, T>` | Negates a guard and narrows unions / `.filter()` |
 | `isLazy(getGuard)` | `Guard<T>` | Lazily resolves and caches a guard for recursive types |
 | `assertGuard(guard, value, message?)` | `asserts value is T` | Throws `TypeError` when `guard(value)` returns `false` |
+| `refine(guard, predicate)` | `Guard<U>` / `Guard<T>` | Refines a guard with a custom boolean or branded type predicate |
 | `isLiteral(value)` | `Guard<T>` | Strict equality for primitives (`string`, `number`, `boolean`, `bigint`) |
 | `isOneOf(values)` | `Guard<T[number]>` | Matches any primitive in a non-empty tuple |
 | `isEnum(enumObj)` | `Guard<T[keyof T]>` | Supports TS enums (including negative/float numeric) and `as const` objects |
@@ -217,6 +219,27 @@ type User = TypeOf<typeof isUser>;
 //   age: number;
 //   nickname?: string | undefined;
 // }
+```
+
+## Debug / Explain Mode
+
+Import from `@frauschert/ts-guard/debug` to get structured, path-aware validation errors with zero overhead on the core entry points:
+
+```typescript
+import { isNumber, isString } from "@frauschert/ts-guard/primitive";
+import { explain, explainObject, formatIssues, withLabel } from "@frauschert/ts-guard/debug";
+
+const isUser = explainObject({
+  name: withLabel(isString({ minLength: 1 }), "non-empty string"),
+  age: withLabel(isNumber({ integer: true }), "integer"),
+});
+
+const result = explain(isUser, { name: "", age: "30" });
+if (!result.ok) {
+  console.error(formatIssues(result.issues));
+  // name: expected non-empty string, received string
+  // age: expected integer, received string
+}
 ```
 
 ## Benchmarks

@@ -46,6 +46,16 @@
         "types": "./lib/guards/node.d.ts",
         "default": "./lib/guards/node.js"
       }
+    },
+    "./debug": {
+      "import": {
+        "types": "./lib/debug.d.mts",
+        "default": "./lib/debug.mjs"
+      },
+      "require": {
+        "types": "./lib/debug.d.ts",
+        "default": "./lib/debug.js"
+      }
     }
   },
   "files": [

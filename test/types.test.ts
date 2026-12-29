@@ -49,7 +49,9 @@ import {
   isUnion,
   isUUID,
   memoize,
+  refine,
 } from "../src";
+import { type ExplainGuard, type ExplainResult, explain, explainObject, withLabel } from "../src/debug";
 import type {
   AsyncGuard as PrimitiveAsyncGuard,
   BigIntConstraints,
@@ -271,5 +273,29 @@ describe("compile-time type inference", () => {
     const _asserted: string = unknownVal;
     assertType<AssertEqual<typeof _asserted, string>>(true);
     expect(_asserted).toBe("ok");
+  });
+
+  it("should infer exact types for refine and debug explain helpers", () => {
+    type BrandedId = string & { readonly __brand: "BrandedId" };
+    const isEven = refine(isNumber({ integer: true }), (n) => n % 2 === 0);
+    const isBrandedId = refine(isString(), (s): s is BrandedId => s.startsWith("id_"));
+
+    assertType<AssertEqual<TypeOf<typeof isEven>, number>>(true);
+    assertType<AssertEqual<TypeOf<typeof isBrandedId>, BrandedId>>(true);
+
+    const userExplain = explainObject({
+      id: withLabel(isBrandedId, "BrandedId"),
+      score: withLabel(isEven, "even integer"),
+    });
+
+    const _asExplain: ExplainGuard<{ id: BrandedId; score: number }> = userExplain;
+    const _asGuard: Guard<{ id: BrandedId; score: number }> = userExplain;
+    const result = explain(userExplain, { id: "id_1", score: 2 });
+
+    assertType<AssertEqual<typeof _asExplain, ExplainGuard<{ id: BrandedId; score: number }>>>(true);
+    assertType<AssertEqual<typeof _asGuard, Guard<{ id: BrandedId; score: number }>>>(true);
+    assertType<AssertEqual<typeof result, ExplainResult<{ id: BrandedId; score: number }>>>(true);
+
+    expect(result.ok).toBe(true);
   });
 });

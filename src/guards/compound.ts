@@ -29,6 +29,7 @@ export { isPromise } from "./isPromise/isPromise";
 export { isPromiseOf } from "./isPromiseOf/isPromiseOf";
 export { isRecord } from "./isRecord/isRecord";
 export { isRegExp } from "./isRegExp/isRegExp";
+export { refine } from "./refine/refine";
 export { isSet } from "./isSet/isSet";
 export { isStrictObject } from "./isStrictObject/isStrictObject";
 export { isTuple } from "./isTuple/isTuple";
