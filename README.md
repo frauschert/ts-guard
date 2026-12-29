@@ -206,6 +206,16 @@ type User = TypeOf<typeof isUser>;
 // }
 ```
 
+## Benchmarks
+
+Run the benchmark suite (built with `tinybench` against the compiled ESM bundle in `lib/`):
+
+```bash
+npm run bench
+npm run bench -- --filter memoize
+npm run bench -- --json
+```
+
 ## Contributing
 
 Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
