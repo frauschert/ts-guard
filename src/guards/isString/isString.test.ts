@@ -1,15 +1,15 @@
 import { isString } from "./isString";
 
 describe("isString", () => {
-  test("should be true for a string", () => {
+  it("should be true for a string", () => {
     const value: unknown = "John Doe";
     const validator = isString();
-    expect(validator(value)).toBeTruthy();
+    expect(validator(value)).toBe(true);
   });
-  test("should be false for an number", () => {
+  it("should be false for a number", () => {
     const value: unknown = 42;
     const validator = isString();
-    expect(validator(value)).toBeFalsy();
+    expect(validator(value)).toBe(false);
   });
 
   it("should validate basic strings", () => {

@@ -1,8 +1,5 @@
-import { Guard, TypeOf } from "../types";
+import type { Guard, TypeOf } from "../types";
 
-const isUnion =
-  <T extends readonly [Guard<unknown>, ...Guard<unknown>[]]>(guards: T): Guard<TypeOf<T[number]>> =>
-  (x: unknown): x is TypeOf<T[number]> =>
-    guards.some((guard) => guard(x));
-
-export { isUnion };
+export function isUnion<T extends readonly [Guard<unknown>, ...Guard<unknown>[]]>(guards: T): Guard<TypeOf<T[number]>> {
+  return (x: unknown): x is TypeOf<T[number]> => guards.some((guard) => guard(x));
+}

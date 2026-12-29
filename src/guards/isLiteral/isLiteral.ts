@@ -1,9 +1,6 @@
-import { Primitive } from "../../types";
-import { Guard } from "../types";
+import type { Primitive } from "../../types";
+import type { Guard } from "../types";
 
-const isLiteral =
-  <T extends Primitive>(value: T): Guard<T> =>
-  (x: unknown): x is T =>
-    x === value;
-
-export { isLiteral };
+export function isLiteral<T extends Primitive>(value: T): Guard<T> {
+  return (x: unknown): x is T => x === value;
+}

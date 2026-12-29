@@ -4,10 +4,10 @@ import { isNumber } from "../isNumber/isNumber";
 import { isOptional } from "../isOptional/isOptional";
 
 describe("isArrayOf", () => {
-  test("should return true when passed an array of strings", () => {
+  it("should return true when passed an array of strings", () => {
     const value: unknown = ["John", "Doe"];
     const isArrayOfString = isArrayOf(isString());
-    expect(isArrayOfString(value)).toBeTruthy();
+    expect(isArrayOfString(value)).toBe(true);
   });
 
   it("should return false for non-array values", () => {

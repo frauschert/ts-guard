@@ -5,28 +5,28 @@ import { isString } from "../isString/isString";
 import { isNumber } from "../isNumber/isNumber";
 
 describe("isIntersection", () => {
-  test("should return true", () => {
+  it("should return true", () => {
     const isPerson = isObject({ name: isString(), age: isNumber() });
     const isAddress = isObject({ address: isString() });
     const isPersonAndAddress = isIntersection([isPerson, isAddress]);
     const value: unknown = { name: "John Doe", age: 42, address: "Some street 1" };
-    expect(isPersonAndAddress(value)).toBeTruthy();
+    expect(isPersonAndAddress(value)).toBe(true);
   });
-  test("should return false", () => {
+  it("should return false", () => {
     const isPerson = isObject({ name: isString(), age: isNumber() });
     const isAddress = isObject({ address: isString() });
     const isPersonAndAddress = isIntersection([isPerson, isAddress]);
     const value: unknown = { name: "John Doe", age: 42 };
-    expect(isPersonAndAddress(value)).toBeFalsy();
+    expect(isPersonAndAddress(value)).toBe(false);
   });
-  test("should return false for invalid age type", () => {
+  it("should return false for invalid age type", () => {
     const isPerson = isObject({ name: isString(), age: isNumber() });
     const isAddress = isObject({ address: isString() });
     const isPersonAndAddress = isIntersection([isPerson, isAddress]);
     const value: unknown = { name: "John Doe", age: "not a number", address: "Some street 1" };
-    expect(isPersonAndAddress(value)).toBeFalsy();
+    expect(isPersonAndAddress(value)).toBe(false);
   });
-  test("should support readonly tuples (as const) with full type inference", () => {
+  it("should support readonly tuples (as const) with full type inference", () => {
     const isPerson = isObject({ name: isString(), age: isNumber() });
     const isAddress = isObject({ address: isString() });
     const isPersonAndAddress = isIntersection([isPerson, isAddress] as const);
@@ -49,7 +49,7 @@ describe("isIntersection", () => {
       expect({ name, age, address }).toEqual(sample);
     }
   });
-  test("should support 3+ guards in a readonly tuple", () => {
+  it("should support 3+ guards in a readonly tuple", () => {
     const isPerson = isObject({ name: isString(), age: isNumber() });
     const isAddress = isObject({ address: isString() });
     const isRole = isObject({ role: isString() });

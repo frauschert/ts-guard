@@ -8,9 +8,8 @@ export interface ArrayConstraints {
 
 const hasOwn = Object.prototype.hasOwnProperty;
 
-const isArrayOf =
-  <A>(itemGuard: Guard<A>, constraints?: ArrayConstraints): Guard<A[]> =>
-  (x: unknown): x is A[] => {
+export function isArrayOf<A>(itemGuard: Guard<A>, constraints?: ArrayConstraints): Guard<A[]> {
+  return (x: unknown): x is A[] => {
     if (!Array.isArray(x)) {
       return false;
     }
@@ -47,5 +46,4 @@ const isArrayOf =
 
     return true;
   };
-
-export { isArrayOf };
+}

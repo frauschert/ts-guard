@@ -19,7 +19,9 @@ export function isObjectCandidate(x: unknown): x is Record<string, unknown> {
   return typeof x === "object" && x !== null && !Array.isArray(x) && objectToString.call(x) === "[object Object]";
 }
 
-const isObject = <T extends Record<string, unknown>>(propertyGuards: PropertyGuards<T>): Guard<InferredObject<T>> => {
+export function isObject<T extends Record<string, unknown>>(
+  propertyGuards: PropertyGuards<T>,
+): Guard<InferredObject<T>> {
   const entries = Object.entries(propertyGuards) as [string, Guard<unknown>][];
 
   return (x: unknown): x is InferredObject<T> => {
@@ -36,6 +38,4 @@ const isObject = <T extends Record<string, unknown>>(propertyGuards: PropertyGua
 
     return true;
   };
-};
-
-export { isObject };
+}
