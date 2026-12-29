@@ -1,6 +1,6 @@
 {
   "name": "@frauschert/ts-guard",
-  "version": "2.0.2",
+  "version": "3.0.0",
   "description": "Lightweight TypeScript library providing composable runtime type guards with full type inference.",
   "type": "commonjs",
   "main": "./lib/index.js",
