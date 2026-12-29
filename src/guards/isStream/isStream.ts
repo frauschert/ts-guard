@@ -1,21 +1,24 @@
 import type { Guard } from "../types";
+import { isNodeEnv, loadNodeBuiltin } from "../nodeEnv";
 
-const isNodeEnv = typeof process !== "undefined" && process.versions != null && process.versions.node != null;
+type StreamCtor = new (...args: unknown[]) => NodeJS.ReadableStream | NodeJS.WritableStream;
 
-let Stream: any;
-if (isNodeEnv) {
-  try {
-    Stream = require("stream").Stream;
-  } catch {
-    // ignore
+let cachedStream: StreamCtor | null | undefined;
+
+function getStream(): StreamCtor | undefined {
+  if (cachedStream === undefined) {
+    const streamMod = loadNodeBuiltin<{ Stream?: StreamCtor }>("stream");
+    cachedStream = streamMod?.Stream ?? null;
   }
+  return cachedStream ?? undefined;
 }
 
 export function isStream(): Guard<NodeJS.ReadableStream | NodeJS.WritableStream> {
   return (value: unknown): value is NodeJS.ReadableStream | NodeJS.WritableStream => {
-    if (!isNodeEnv || !Stream) {
+    if (!isNodeEnv()) {
       return false;
     }
-    return value instanceof Stream;
+    const Stream = getStream();
+    return Stream !== undefined && value instanceof Stream;
   };
 }

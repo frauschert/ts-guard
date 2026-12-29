@@ -1,0 +1,18 @@
+import { defineConfig } from "tsup";
+
+export default defineConfig({
+  entry: {
+    index: "src/index.ts",
+    "guards/primitive": "src/guards/primitive.ts",
+    "guards/compound": "src/guards/compound.ts",
+    "guards/node": "src/guards/node.ts",
+  },
+  format: ["cjs", "esm"],
+  dts: true,
+  sourcemap: true,
+  clean: true,
+  splitting: true,
+  treeshake: true,
+  outDir: "lib",
+  target: "es2020",
+});

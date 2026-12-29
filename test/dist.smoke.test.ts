@@ -1,14 +1,21 @@
-import { execSync } from "child_process";
+import { execFileSync, execSync } from "child_process";
 import { EventEmitter } from "events";
 import * as fs from "fs";
 import * as path from "path";
+import { Readable } from "stream";
+import { pathToFileURL } from "url";
 
 const rootDir = path.resolve(__dirname, "..");
 const libDir = path.join(rootDir, "lib");
 
-interface PackageExportTarget {
+interface ExportCondition {
   types: string;
   default: string;
+}
+
+interface PackageExportTarget {
+  import: ExportCondition;
+  require: ExportCondition;
 }
 
 interface PackageJson {
@@ -32,31 +39,47 @@ describe("built package (lib/) consumer smoke test", () => {
   const pkg: PackageJson = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"));
 
   beforeAll(() => {
-    if (!fs.existsSync(path.join(libDir, "index.js"))) {
-      execSync("npx tsc --project tsconfig.json", { cwd: rootDir, stdio: "inherit" });
+    if (!fs.existsSync(path.join(libDir, "index.js")) || !fs.existsSync(path.join(libDir, "index.mjs"))) {
+      execSync("npm run build", { cwd: rootDir, stdio: "inherit" });
     }
   });
 
   it("should have all package.json export targets present on disk", () => {
     for (const [subpath, target] of Object.entries(pkg.exports)) {
-      const defaultPath = path.resolve(rootDir, target.default);
-      const typesPath = path.resolve(rootDir, target.types);
-      expect({ subpath, file: target.default, exists: fs.existsSync(defaultPath) }).toEqual({
-        subpath,
-        file: target.default,
-        exists: true,
-      });
-      expect({ subpath, file: target.types, exists: fs.existsSync(typesPath) }).toEqual({
-        subpath,
-        file: target.types,
-        exists: true,
-      });
+      for (const condition of ["import", "require"] as const) {
+        const defaultFile = target[condition].default;
+        const typesFile = target[condition].types;
+        expect({
+          subpath,
+          condition,
+          file: defaultFile,
+          exists: fs.existsSync(path.resolve(rootDir, defaultFile)),
+        }).toEqual({
+          subpath,
+          condition,
+          file: defaultFile,
+          exists: true,
+        });
+        expect({
+          subpath,
+          condition,
+          file: typesFile,
+          exists: fs.existsSync(path.resolve(rootDir, typesFile)),
+        }).toEqual({
+          subpath,
+          condition,
+          file: typesFile,
+          exists: true,
+        });
+      }
     }
   });
 
-  it("should not contain unresolved path aliases in emitted .js or .d.ts files", () => {
+  it("should not contain unresolved path aliases in emitted JS or declaration files", () => {
     const unresolvedPattern = /@guards\/|from\s+["']@types["']|require\(["']@types["']\)/;
-    const emittedFiles = walkFiles(libDir).filter((file) => file.endsWith(".js") || file.endsWith(".d.ts"));
+    const emittedFiles = walkFiles(libDir).filter(
+      (file) => file.endsWith(".js") || file.endsWith(".mjs") || file.endsWith(".d.ts") || file.endsWith(".d.mts"),
+    );
 
     expect(emittedFiles.length).toBeGreaterThan(0);
 
@@ -73,7 +96,7 @@ describe("built package (lib/) consumer smoke test", () => {
   });
 
   it("should load and run the main '.' entry point via CommonJS require", () => {
-    const main = require(path.resolve(rootDir, pkg.exports["."].default));
+    const main = require(path.resolve(rootDir, pkg.exports["."].require.default));
 
     expect(main.isString()("hello")).toBe(true);
     expect(main.isString()(123)).toBe(false);
@@ -88,7 +111,7 @@ describe("built package (lib/) consumer smoke test", () => {
   });
 
   it("should load and run the './primitive' entry point via CommonJS require", () => {
-    const primitive = require(path.resolve(rootDir, pkg.exports["./primitive"].default));
+    const primitive = require(path.resolve(rootDir, pkg.exports["./primitive"].require.default));
 
     expect(primitive.isString()("a")).toBe(true);
     expect(primitive.isNumber()(42)).toBe(true);
@@ -96,8 +119,8 @@ describe("built package (lib/) consumer smoke test", () => {
   });
 
   it("should load and run the './compound' entry point via CommonJS require", async () => {
-    const compound = require(path.resolve(rootDir, pkg.exports["./compound"].default));
-    const primitive = require(path.resolve(rootDir, pkg.exports["./primitive"].default));
+    const compound = require(path.resolve(rootDir, pkg.exports["./compound"].require.default));
+    const primitive = require(path.resolve(rootDir, pkg.exports["./primitive"].require.default));
 
     expect(compound.isArrayOf(primitive.isNumber())([1, 2])).toBe(true);
     expect(compound.isObject({ ok: primitive.isBoolean() })({ ok: true })).toBe(true);
@@ -108,9 +131,57 @@ describe("built package (lib/) consumer smoke test", () => {
   });
 
   it("should load and run the './node' entry point via CommonJS require", () => {
-    const node = require(path.resolve(rootDir, pkg.exports["./node"].default));
+    const node = require(path.resolve(rootDir, pkg.exports["./node"].require.default));
 
     expect(node.isBuffer()(Buffer.from("hi"))).toBe(true);
     expect(node.isEventEmitter()(new EventEmitter())).toBe(true);
+    expect(node.isStream()(new Readable())).toBe(true);
+  });
+
+  it("should load and run all entry points via native Node.js ESM import", () => {
+    const mainUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["."].import.default)).href;
+    const primitiveUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./primitive"].import.default)).href;
+    const compoundUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./compound"].import.default)).href;
+    const nodeUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./node"].import.default)).href;
+
+    const script = `
+      import assert from "node:assert/strict";
+      import { EventEmitter } from "node:events";
+      import { Readable } from "node:stream";
+      import * as main from ${JSON.stringify(mainUrl)};
+      import * as primitive from ${JSON.stringify(primitiveUrl)};
+      import * as compound from ${JSON.stringify(compoundUrl)};
+      import * as nodeGuards from ${JSON.stringify(nodeUrl)};
+
+      assert.equal(main.isString()("hello"), true);
+      assert.equal(main.isString()(123), false);
+
+      const isPerson = main.isObject({ name: main.isString(), age: main.isNumber() });
+      assert.equal(isPerson({ name: "Ada", age: 30 }), true);
+      assert.equal(isPerson({ name: "Ada", age: "30" }), false);
+
+      const memoizedIsString = main.memoize(main.isString());
+      assert.equal(memoizedIsString("ok"), true);
+      assert.equal(memoizedIsString(42), false);
+
+      assert.equal(primitive.isString()("a"), true);
+      assert.equal(primitive.isNumber()(42), true);
+      assert.equal(primitive.isBoolean()(true), true);
+
+      assert.equal(compound.isArrayOf(primitive.isNumber())([1, 2]), true);
+      assert.equal(compound.isPromise()(Promise.resolve(1)), true);
+      assert.equal(compound.isPromise()({ then: () => {} }), false);
+      assert.equal(await compound.isPromiseOf(primitive.isNumber())(Promise.resolve(42)), true);
+      assert.equal(await compound.isPromiseOf(primitive.isNumber())(Promise.resolve("no")), false);
+
+      assert.equal(nodeGuards.isBuffer()(Buffer.from("hi")), true);
+      assert.equal(nodeGuards.isEventEmitter()(new EventEmitter()), true);
+      assert.equal(nodeGuards.isStream()(new Readable()), true);
+    `;
+
+    execFileSync(process.execPath, ["--input-type=module", "-e", script], {
+      cwd: rootDir,
+      stdio: "pipe",
+    });
   });
 });

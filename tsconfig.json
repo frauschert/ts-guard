@@ -11,7 +11,7 @@
     "declaration": true,                                 /* Generate .d.ts files from TypeScript and JavaScript files in your project. */
     "declarationMap": true,                              /* Create sourcemaps for d.ts files. */
     "sourceMap": true,                                   /* Create source map files for emitted JavaScript files. */
-    "removeComments": true,                              /* Disable emitting comments. */
+    "removeComments": false,                             /* Emit JSDoc and source comments in declarations. */
     "importHelpers": false,                              /* Allow importing helper functions from tslib once per project. */
 
     "types": ["jest", "node"],

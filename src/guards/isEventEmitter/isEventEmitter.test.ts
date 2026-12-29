@@ -1,3 +1,4 @@
+import { EventEmitter } from "events";
 import { isEventEmitter } from "./isEventEmitter";
 
 describe("isEventEmitter", () => {
@@ -10,11 +11,28 @@ describe("isEventEmitter", () => {
       return;
     }
 
-    const { EventEmitter } = require("events");
     const emitter = new EventEmitter();
 
     const validator = isEventEmitter();
     expect(validator(emitter)).toBe(true);
+  });
+
+  it("should return false in non-Node environments without throwing", () => {
+    const emitter = new EventEmitter();
+    const originalDescriptor = Object.getOwnPropertyDescriptor(process, "versions");
+
+    Object.defineProperty(process, "versions", {
+      value: {},
+      configurable: true,
+    });
+
+    try {
+      expect(isEventEmitter()(emitter)).toBe(false);
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(process, "versions", originalDescriptor);
+      }
+    }
   });
 
   it("should reject non-EventEmitter values", () => {

@@ -1,3 +1,4 @@
+import { Readable, Writable } from "stream";
 import { isStream } from "./isStream";
 
 describe("isStream", () => {
@@ -5,20 +6,35 @@ describe("isStream", () => {
 
   it("should validate stream instances in Node.js", () => {
     if (!isNodeEnv) {
-      // In non-Node environments, always false
       const validator = isStream();
       expect(validator({})).toBe(false);
       return;
     }
 
-    // In Node.js, test with actual streams
-    const { Readable, Writable } = require("stream");
     const readable = new Readable();
     const writable = new Writable();
 
     const validator = isStream();
     expect(validator(readable)).toBe(true);
     expect(validator(writable)).toBe(true);
+  });
+
+  it("should return false in non-Node environments without throwing", () => {
+    const readable = new Readable();
+    const originalDescriptor = Object.getOwnPropertyDescriptor(process, "versions");
+
+    Object.defineProperty(process, "versions", {
+      value: {},
+      configurable: true,
+    });
+
+    try {
+      expect(isStream()(readable)).toBe(false);
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(process, "versions", originalDescriptor);
+      }
+    }
   });
 
   it("should reject non-stream values", () => {
