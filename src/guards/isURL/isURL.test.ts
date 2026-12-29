@@ -9,6 +9,23 @@ describe("isURL", () => {
     expect(guard(new URL("ftp://example.com"))).toBe(true);
   });
 
+  it("should validate cross-realm-like URL objects and reject spoofed ones", () => {
+    const crossRealmLike = {
+      [Symbol.toStringTag]: "URL",
+      href: "https://example.com/",
+      protocol: "https:",
+      origin: "https://example.com",
+      searchParams: new URLSearchParams(),
+    };
+
+    expect(guard(crossRealmLike)).toBe(true);
+    expect(isURL({ protocols: ["https"] })(crossRealmLike)).toBe(true);
+    expect(isURL({ protocols: ["http"] })(crossRealmLike)).toBe(false);
+
+    expect(guard({ [Symbol.toStringTag]: "URL" })).toBe(false);
+    expect(guard({ [Symbol.toStringTag]: "URL", href: "https://example.com/", protocol: "https:" })).toBe(false);
+  });
+
   it("should filter URL instances by allowed protocols", () => {
     const httpsOnly = isURL({ protocols: ["https"] });
     const webOnly = isURL({ protocols: ["http:", "HTTPS:"] });

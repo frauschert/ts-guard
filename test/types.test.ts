@@ -12,6 +12,7 @@ import {
   isEnum,
   isError,
   isHexColor,
+  isInstanceOf,
   isIntersection,
   isLiteral,
   isMap,
@@ -95,6 +96,10 @@ describe("compile-time type inference", () => {
     const _email = isEmail();
     const _hex = isHexColor();
     const _uuid = isUUID();
+    abstract class AbstractBase {
+      abstract id: string;
+    }
+    const _inst = isInstanceOf(AbstractBase);
     const _def = isDefined();
     const _pr = isPromise();
 
@@ -121,6 +126,7 @@ describe("compile-time type inference", () => {
     assertType<AssertEqual<TypeOf<typeof _email>, string>>(true);
     assertType<AssertEqual<TypeOf<typeof _hex>, string>>(true);
     assertType<AssertEqual<TypeOf<typeof _uuid>, string>>(true);
+    assertType<AssertEqual<TypeOf<typeof _inst>, AbstractBase>>(true);
     assertType<AssertEqual<TypeOf<typeof _def>, NonNullable<unknown>>>(true);
     assertType<AssertEqual<TypeOf<typeof _pr>, Promise<unknown>>>(true);
 

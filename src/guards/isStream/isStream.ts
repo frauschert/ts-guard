@@ -3,14 +3,22 @@ import { isNodeEnv, loadNodeBuiltin } from "../nodeEnv";
 
 type StreamCtor = new (...args: unknown[]) => NodeJS.ReadableStream | NodeJS.WritableStream;
 
-let cachedStream: StreamCtor | null | undefined;
+interface CachedStreams {
+  Readable?: StreamCtor;
+  Writable?: StreamCtor;
+}
 
-function getStream(): StreamCtor | undefined {
-  if (cachedStream === undefined) {
-    const streamMod = loadNodeBuiltin<{ Stream?: StreamCtor }>("stream");
-    cachedStream = streamMod?.Stream ?? null;
+let cachedStreams: CachedStreams | undefined;
+
+function getStreams(): CachedStreams {
+  if (cachedStreams === undefined) {
+    const streamMod = loadNodeBuiltin<{ Readable?: StreamCtor; Writable?: StreamCtor }>("stream");
+    cachedStreams = {
+      Readable: streamMod?.Readable,
+      Writable: streamMod?.Writable,
+    };
   }
-  return cachedStream ?? undefined;
+  return cachedStreams;
 }
 
 export function isStream(): Guard<NodeJS.ReadableStream | NodeJS.WritableStream> {
@@ -18,7 +26,9 @@ export function isStream(): Guard<NodeJS.ReadableStream | NodeJS.WritableStream>
     if (!isNodeEnv()) {
       return false;
     }
-    const Stream = getStream();
-    return Stream !== undefined && value instanceof Stream;
+    const { Readable, Writable } = getStreams();
+    return (
+      (Readable !== undefined && value instanceof Readable) || (Writable !== undefined && value instanceof Writable)
+    );
   };
 }

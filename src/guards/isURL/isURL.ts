@@ -13,7 +13,34 @@ export function normalizeProtocols(protocols: readonly string[]): Set<string> {
   );
 }
 
-const urlGuard: Guard<URL> = (value: unknown): value is URL => value instanceof URL;
+const objectToString = Object.prototype.toString;
+
+function isURLObject(value: unknown): value is URL {
+  if (value instanceof URL) {
+    return true;
+  }
+
+  if (typeof value !== "object" || value === null || objectToString.call(value) !== "[object URL]") {
+    return false;
+  }
+
+  const candidate = value as {
+    href?: unknown;
+    protocol?: unknown;
+    origin?: unknown;
+    searchParams?: unknown;
+  };
+
+  return (
+    typeof candidate.href === "string" &&
+    typeof candidate.protocol === "string" &&
+    typeof candidate.origin === "string" &&
+    typeof candidate.searchParams === "object" &&
+    candidate.searchParams !== null
+  );
+}
+
+const urlGuard: Guard<URL> = (value: unknown): value is URL => isURLObject(value);
 
 export function isURL(constraints?: URLConstraints): Guard<URL> {
   if (!constraints?.protocols) {
@@ -21,5 +48,5 @@ export function isURL(constraints?: URLConstraints): Guard<URL> {
   }
 
   const allowedProtocols = normalizeProtocols(constraints.protocols);
-  return (value: unknown): value is URL => value instanceof URL && allowedProtocols.has(value.protocol.toLowerCase());
+  return (value: unknown): value is URL => isURLObject(value) && allowedProtocols.has(value.protocol.toLowerCase());
 }

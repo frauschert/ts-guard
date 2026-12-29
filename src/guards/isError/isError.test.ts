@@ -1,3 +1,4 @@
+import vm from "vm";
 import { isError } from "./isError";
 
 describe("isError", () => {
@@ -11,7 +12,12 @@ describe("isError", () => {
     expect(guard(new ReferenceError("test"))).toBe(true);
   });
 
-  it("should reject non-Error values", () => {
+  it("should validate cross-realm Error objects", () => {
+    expect(guard(vm.runInNewContext("new Error('boom')"))).toBe(true);
+    expect(guard(vm.runInNewContext("new TypeError('boom')"))).toBe(true);
+  });
+
+  it("should reject non-Error and spoofed values", () => {
     expect(guard("string")).toBe(false);
     expect(guard(42)).toBe(false);
     expect(guard(true)).toBe(false);
@@ -22,5 +28,6 @@ describe("isError", () => {
     expect(guard(new Date())).toBe(false);
     expect(guard(() => {})).toBe(false);
     expect(guard(/regex/)).toBe(false);
+    expect(guard({ [Symbol.toStringTag]: "Error" })).toBe(false);
   });
 });
