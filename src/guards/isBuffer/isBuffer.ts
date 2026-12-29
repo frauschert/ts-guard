@@ -1,11 +1,9 @@
 import type { Guard } from "../types";
-
-const isNodeEnv = typeof process !== "undefined" && process.versions != null && process.versions.node != null;
+import { isNodeEnv } from "../nodeEnv";
 
 export function isBuffer(): Guard<Buffer> {
   return (value: unknown): value is Buffer => {
-    if (!isNodeEnv) {
-      // In non-Node environments, nothing is a Buffer
+    if (!isNodeEnv() || typeof Buffer === "undefined") {
       return false;
     }
     return Buffer.isBuffer(value);
