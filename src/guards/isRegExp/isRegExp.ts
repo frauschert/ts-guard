@@ -1,5 +1,7 @@
 import type { Guard } from "../types";
 
-export const isRegExp: Guard<RegExp> = (value: unknown): value is RegExp => {
-  return value instanceof RegExp;
-};
+const regExpGuard: Guard<RegExp> = (value: unknown): value is RegExp => value instanceof RegExp;
+
+export function isRegExp(): Guard<RegExp> {
+  return regExpGuard;
+}

@@ -1,9 +1,11 @@
-import { Guard } from "../types";
+import type { Guard } from "../types";
 import { isUndefined } from "../isUndefined/isUndefined";
 
+const checkUndefined = isUndefined();
+
 const isOptional =
-  <T>(guard: Guard<T>) =>
+  <T>(guard: Guard<T>): Guard<T | undefined> =>
   (x: unknown): x is T | undefined =>
-    isUndefined(x) || guard(x);
+    checkUndefined(x) || guard(x);
 
 export { isOptional };

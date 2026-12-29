@@ -75,7 +75,7 @@ describe("isObject", () => {
   });
 
   it("should ignore inherited prototype properties", () => {
-    const toStringGuard = isObject({ toString: isFunction });
+    const toStringGuard = isObject({ toString: isFunction() });
     expect(toStringGuard({})).toBe(false);
 
     const nameGuard = isObject({ name: isString() });

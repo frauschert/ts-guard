@@ -116,6 +116,8 @@ describe("built package (lib/) consumer smoke test", () => {
     expect(primitive.isString()("a")).toBe(true);
     expect(primitive.isNumber()(42)).toBe(true);
     expect(primitive.isBoolean()(true)).toBe(true);
+    expect(primitive.isNull()(null)).toBe(true);
+    expect(primitive.isUndefined()(undefined)).toBe(true);
   });
 
   it("should load and run the './compound' entry point via CommonJS require", async () => {
@@ -123,6 +125,8 @@ describe("built package (lib/) consumer smoke test", () => {
     const primitive = require(path.resolve(rootDir, pkg.exports["./primitive"].require.default));
 
     expect(compound.isArrayOf(primitive.isNumber())([1, 2])).toBe(true);
+    expect(compound.isArray()([])).toBe(true);
+    expect(compound.isDate()(new Date())).toBe(true);
     expect(compound.isObject({ ok: primitive.isBoolean() })({ ok: true })).toBe(true);
     expect(compound.isPromise()(Promise.resolve(1))).toBe(true);
     expect(compound.isPromise()({ then: () => {} })).toBe(false);
@@ -167,8 +171,12 @@ describe("built package (lib/) consumer smoke test", () => {
       assert.equal(primitive.isString()("a"), true);
       assert.equal(primitive.isNumber()(42), true);
       assert.equal(primitive.isBoolean()(true), true);
+      assert.equal(primitive.isNull()(null), true);
+      assert.equal(primitive.isUndefined()(undefined), true);
 
       assert.equal(compound.isArrayOf(primitive.isNumber())([1, 2]), true);
+      assert.equal(compound.isArray()([]), true);
+      assert.equal(compound.isDate()(new Date()), true);
       assert.equal(compound.isPromise()(Promise.resolve(1)), true);
       assert.equal(compound.isPromise()({ then: () => {} }), false);
       assert.equal(await compound.isPromiseOf(primitive.isNumber())(Promise.resolve(42)), true);

@@ -1,5 +1,7 @@
-import { Guard } from "../types";
+import type { Guard } from "../types";
 
-const isUndefined: Guard<undefined> = (x: unknown): x is undefined => x === undefined;
+const undefinedGuard: Guard<undefined> = (x: unknown): x is undefined => x === undefined;
 
-export { isUndefined };
+export function isUndefined(): Guard<undefined> {
+  return undefinedGuard;
+}

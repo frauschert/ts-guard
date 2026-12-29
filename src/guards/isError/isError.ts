@@ -1,5 +1,7 @@
 import type { Guard } from "../types";
 
-export const isError: Guard<Error> = (value: unknown): value is Error => {
-  return value instanceof Error;
-};
+const errorGuard: Guard<Error> = (value: unknown): value is Error => value instanceof Error;
+
+export function isError(): Guard<Error> {
+  return errorGuard;
+}

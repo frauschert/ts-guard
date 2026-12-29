@@ -128,8 +128,8 @@ describe("memoize", () => {
   });
 
   it("should not collide between distinct primitive types and special numbers", () => {
-    const nullGuard = memoize(isNull);
-    const undefinedGuard = memoize(isUndefined);
+    const nullGuard = memoize(isNull());
+    const undefinedGuard = memoize(isUndefined());
     const numberGuard = memoize(isNumber());
     const stringGuard = memoize(isString());
     const bigIntGuard = memoize(isBigInt());
@@ -197,9 +197,9 @@ describe("memoize", () => {
     const iso = "2020-01-01T00:00:00.000Z";
     const date = new Date(iso);
 
-    const dateGuard = memoize(isDate);
-    const regExpGuard = memoize(isRegExp);
-    const errorGuard = memoize(isError);
+    const dateGuard = memoize(isDate());
+    const regExpGuard = memoize(isRegExp());
+    const errorGuard = memoize(isError());
     const mapGuard = memoize(isMap(isString(), isNumber()));
     const setGuard = memoize(isSet(isNumber()));
 

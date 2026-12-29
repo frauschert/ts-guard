@@ -1,5 +1,7 @@
 import type { Guard } from "../types";
 
-export const isURL: Guard<URL> = (value: unknown): value is URL => {
-  return value instanceof URL;
-};
+const urlGuard: Guard<URL> = (value: unknown): value is URL => value instanceof URL;
+
+export function isURL(): Guard<URL> {
+  return urlGuard;
+}

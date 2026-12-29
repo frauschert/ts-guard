@@ -1,20 +1,22 @@
 import { isDefined } from "./isDefined";
 
 describe("isDefined", () => {
+  const guard = isDefined();
+
   it("should validate defined values", () => {
-    expect(isDefined("string")).toBe(true);
-    expect(isDefined(42)).toBe(true);
-    expect(isDefined(true)).toBe(true);
-    expect(isDefined({})).toBe(true);
-    expect(isDefined([])).toBe(true);
-    expect(isDefined(() => {})).toBe(true);
-    expect(isDefined(0)).toBe(true);
-    expect(isDefined(false)).toBe(true);
-    expect(isDefined("")).toBe(true);
+    expect(guard("string")).toBe(true);
+    expect(guard(42)).toBe(true);
+    expect(guard(true)).toBe(true);
+    expect(guard({})).toBe(true);
+    expect(guard([])).toBe(true);
+    expect(guard(() => {})).toBe(true);
+    expect(guard(0)).toBe(true);
+    expect(guard(false)).toBe(true);
+    expect(guard("")).toBe(true);
   });
 
   it("should reject null and undefined", () => {
-    expect(isDefined(null)).toBe(false);
-    expect(isDefined(undefined)).toBe(false);
+    expect(guard(null)).toBe(false);
+    expect(guard(undefined)).toBe(false);
   });
 });

@@ -1,5 +1,7 @@
 import type { Guard } from "../types";
 
-export const isArray: Guard<unknown[]> = (value: unknown): value is unknown[] => {
-  return Array.isArray(value);
-};
+const arrayGuard: Guard<unknown[]> = (value: unknown): value is unknown[] => Array.isArray(value);
+
+export function isArray(): Guard<unknown[]> {
+  return arrayGuard;
+}

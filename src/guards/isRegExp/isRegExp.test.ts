@@ -1,21 +1,23 @@
 import { isRegExp } from "./isRegExp";
 
 describe("isRegExp", () => {
+  const guard = isRegExp();
+
   it("should validate RegExp instances", () => {
-    expect(isRegExp(/test/)).toBe(true);
-    expect(isRegExp(new RegExp("test"))).toBe(true);
-    expect(isRegExp(new RegExp("test", "g"))).toBe(true);
+    expect(guard(/test/)).toBe(true);
+    expect(guard(new RegExp("test"))).toBe(true);
+    expect(guard(new RegExp("test", "g"))).toBe(true);
   });
 
   it("should reject non-RegExp values", () => {
-    expect(isRegExp("string")).toBe(false);
-    expect(isRegExp(42)).toBe(false);
-    expect(isRegExp(true)).toBe(false);
-    expect(isRegExp(null)).toBe(false);
-    expect(isRegExp(undefined)).toBe(false);
-    expect(isRegExp({})).toBe(false);
-    expect(isRegExp([])).toBe(false);
-    expect(isRegExp(new Date())).toBe(false);
-    expect(isRegExp(() => {})).toBe(false);
+    expect(guard("string")).toBe(false);
+    expect(guard(42)).toBe(false);
+    expect(guard(true)).toBe(false);
+    expect(guard(null)).toBe(false);
+    expect(guard(undefined)).toBe(false);
+    expect(guard({})).toBe(false);
+    expect(guard([])).toBe(false);
+    expect(guard(new Date())).toBe(false);
+    expect(guard(() => {})).toBe(false);
   });
 });

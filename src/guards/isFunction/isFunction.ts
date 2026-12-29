@@ -1,5 +1,7 @@
 import type { Guard } from "../types";
 
-export const isFunction: Guard<Function> = (value: unknown): value is Function => {
-  return typeof value === "function";
-};
+const functionGuard: Guard<Function> = (value: unknown): value is Function => typeof value === "function";
+
+export function isFunction(): Guard<Function> {
+  return functionGuard;
+}

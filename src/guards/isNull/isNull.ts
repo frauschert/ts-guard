@@ -1,5 +1,7 @@
-import { Guard } from "../types";
+import type { Guard } from "../types";
 
-const isNull: Guard<null> = (x: unknown): x is null => x === null;
+const nullGuard: Guard<null> = (x: unknown): x is null => x === null;
 
-export { isNull };
+export function isNull(): Guard<null> {
+  return nullGuard;
+}

@@ -47,8 +47,8 @@ Guards accept optional constraint objects for validation (e.g., `minLength`, `ma
 ### Composition Pattern
 Higher-order guards accept other guards as parameters:
 ```typescript
-const isOptional = <T>(guard: Guard<T>) => 
-  (x: unknown): x is T | undefined => isUndefined(x) || guard(x);
+const isOptional = <T>(guard: Guard<T>): Guard<T | undefined> =>
+  (x: unknown): x is T | undefined => isUndefined()(x) || guard(x);
 ```
 
 ### Object Guard Pattern
