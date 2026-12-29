@@ -22,4 +22,5 @@ export { isSet } from "./isSet/isSet";
 export { isTuple } from "./isTuple/isTuple";
 export { isUnion } from "./isUnion/isUnion";
 export { isURL } from "./isURL/isURL";
+export { isURLString } from "./isURLString/isURLString";
 export { isUUID } from "./isUUID/isUUID";

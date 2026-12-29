@@ -5,6 +5,10 @@ describe("isHexColor", () => {
 
   it("should validate valid hex colors", () => {
     expect(guard("#fff")).toBe(true);
+    expect(guard("#f0a8")).toBe(true); // 4-digit #RGBA
+    expect(guard("#0000")).toBe(true);
+    expect(guard("#FFFF")).toBe(true);
+    expect(guard("#1a2b")).toBe(true);
     expect(guard("#ffffff")).toBe(true);
     expect(guard("#aabbcc")).toBe(true);
     expect(guard("#123456")).toBe(true);

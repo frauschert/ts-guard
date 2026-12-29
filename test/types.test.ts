@@ -8,8 +8,10 @@ import {
   isBoolean,
   isDate,
   isDefined,
+  isEmail,
   isEnum,
   isError,
+  isHexColor,
   isIntersection,
   isLiteral,
   isMap,
@@ -27,8 +29,10 @@ import {
   isSymbol,
   isTuple,
   isURL,
+  isURLString,
   isUndefined,
   isUnion,
+  isUUID,
   memoize,
 } from "../src";
 
@@ -87,6 +91,10 @@ describe("compile-time type inference", () => {
     const _re = isRegExp();
     const _err = isError();
     const _url = isURL();
+    const _urlStr = isURLString();
+    const _email = isEmail();
+    const _hex = isHexColor();
+    const _uuid = isUUID();
     const _def = isDefined();
     const _pr = isPromise();
 
@@ -109,6 +117,10 @@ describe("compile-time type inference", () => {
     assertType<AssertEqual<TypeOf<typeof _re>, RegExp>>(true);
     assertType<AssertEqual<TypeOf<typeof _err>, Error>>(true);
     assertType<AssertEqual<TypeOf<typeof _url>, URL>>(true);
+    assertType<AssertEqual<TypeOf<typeof _urlStr>, string>>(true);
+    assertType<AssertEqual<TypeOf<typeof _email>, string>>(true);
+    assertType<AssertEqual<TypeOf<typeof _hex>, string>>(true);
+    assertType<AssertEqual<TypeOf<typeof _uuid>, string>>(true);
     assertType<AssertEqual<TypeOf<typeof _def>, NonNullable<unknown>>>(true);
     assertType<AssertEqual<TypeOf<typeof _pr>, Promise<unknown>>>(true);
 
