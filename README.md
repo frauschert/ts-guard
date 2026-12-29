@@ -1,7 +1,6 @@
 # ts-guard
 
-ts-guard is a TypeScript library that provides composable type guards.
-It's inspired by zod but focuses only on type guards and is more lightweight.
+`ts-guard` is a lightweight TypeScript library providing composable runtime type guards with full type inference. It is inspired by Zod but focuses strictly on type guards with zero runtime dependencies.
 
 ## Installation
 
@@ -11,123 +10,208 @@ npm install @frauschert/ts-guard
 
 ## Features
 
-- 🎯 Pure TypeScript
-- 💡 First-class type inference
-- 🔒 Runtime type checking
-- 🧩 Composable guards
-- 🪶 Lightweight with treeshaking support
-- 📘 Well documented
+- Pure TypeScript with zero runtime dependencies
+- First-class type inference via `TypeOf<T>`
+- Uniform factory API — every guard is created via `isX()`
+- Dual **ESM** and **CJS** builds with TypeScript declarations (`.d.mts` & `.d.ts`) and tree-shaking (`sideEffects: false`)
+- Cross-realm brand checks for built-in types (`Date`, `RegExp`, `Map`, `Set`, `Error`, `URL`)
+- Safe, lazy Node.js built-in loading with no top-level side effects
 
 ## Basic Usage
 
 ```typescript
-import { isObject, isString, isNumber } from '@frauschert/ts-guard';
+import { isObject, isOptional, isString, isNumber, type TypeOf } from "@frauschert/ts-guard";
 
-const isPerson = isObject({ name: isString(), age: isNumber() });
-const value = { name: "John", age: 30 };
+const isPerson = isObject({
+  name: isString({ minLength: 1 }),
+  age: isNumber({ integer: true, positive: true }),
+  email: isOptional(isString()),
+});
+
+type Person = TypeOf<typeof isPerson>;
+// {
+//   name: string;
+//   age: number;
+//   email?: string | undefined;
+// }
+
+const value: unknown = { name: "Ada", age: 30 };
 
 if (isPerson(value)) {
-  // value is typed as { name: string; age: number }
-  console.log(value.name); // TypeScript knows this is safe
+  console.log(value.name); // string
+  console.log(value.email); // string | undefined
 }
 ```
 
-## Optimizing Bundle Size
+## Entry Points (ESM & CJS)
 
-The library provides several entry points to help you optimize your bundle size:
+All entry points export both ESM and CJS builds plus the core types `Guard`, `AsyncGuard`, and `TypeOf`:
+
+| Entry Point | Exports |
+| --- | --- |
+| `@frauschert/ts-guard` | All primitive & compound guards, `memoize`, `MemoizeOptions`, and core/constraint types |
+| `@frauschert/ts-guard/primitive` | Primitive guards, `StringConstraints`, `NumberConstraints`, `BigIntConstraints`, and core types |
+| `@frauschert/ts-guard/compound` | Compound/collection/format/promise guards, `ArrayConstraints`, `AbstractConstructor`, `URLConstraints`, `UUIDConstraints`, `UUIDVersion`, `EnumLike`, `Primitive`, and core types |
+| `@frauschert/ts-guard/node` | Node.js guards (`isBuffer`, `isEventEmitter`, `isStream`) and core types |
 
 ```typescript
-// Import only primitive type guards
-import { isString, isNumber } from '@frauschert/ts-guard/primitive';
-
-// Import only compound type guards
-import { isObject, isArray } from '@frauschert/ts-guard/compound';
-
-// Import Node.js specific guards (only in Node.js environment)
-import { isBuffer } from '@frauschert/ts-guard/node';
+import { isString, isNumber } from "@frauschert/ts-guard/primitive";
+import { isObject, isArrayOf } from "@frauschert/ts-guard/compound";
+import { isBuffer, isEventEmitter, isStream } from "@frauschert/ts-guard/node";
 ```
 
 ## Available Guards
 
-### Primitive Types
+Every guard is a **factory function** that returns a `Guard<T>` (`(x: unknown) => x is T`), except `isPromiseOf`, which returns an `AsyncGuard` (`(x: unknown) => Promise<boolean>`).
+
+### Primitive (`@frauschert/ts-guard/primitive`)
+
+| Guard | Type | Options |
+| --- | --- | --- |
+| `isString(constraints?)` | `Guard<string>` | `{ minLength?, maxLength?, pattern?, trim? }` (clones/resets `/g` & `/y` regexes) |
+| `isNumber(constraints?)` | `Guard<number>` | `{ min?, max?, integer?, positive?, negative?, finite? }` |
+| `isBoolean()` | `Guard<boolean>` | — |
+| `isBigInt(constraints?)` | `Guard<bigint>` | `{ min?, max?, positive?, negative? }` |
+| `isSymbol()` | `Guard<symbol>` | — |
+| `isNull()` | `Guard<null>` | Strict `x === null` |
+| `isUndefined()` | `Guard<undefined>` | Strict `x === undefined` |
+
+### Collections & Shapes (`@frauschert/ts-guard/compound`)
+
+| Guard | Type | Notes |
+| --- | --- | --- |
+| `isArray()` | `Guard<unknown[]>` | Uses `Array.isArray` |
+| `isArrayOf(itemGuard, constraints?)` | `Guard<A[]>` | `{ minLength?, maxLength?, unique? }`; rejects sparse holes |
+| `isTuple(guards)` | `Guard<{ [K in keyof T]: TypeOf<T[K]> }>` | Fixed-length positional validation |
+| `isObject(propertyGuards)` | `Guard<InferredObject<T>>` | Own properties only, rejects arrays/built-ins, infers `?` for `isOptional` |
+| `isRecord(valueGuard)` | `Guard<Record<string, T>>` | Plain objects only (including `Object.create(null)`) |
+| `isMap(keyGuard, valueGuard)` | `Guard<Map<K, V>>` | Cross-realm brand-checked |
+| `isSet(guard)` | `Guard<Set<T>>` | Cross-realm brand-checked |
+
+### Composition & Literals (`@frauschert/ts-guard/compound`)
+
+| Guard | Type | Notes |
+| --- | --- | --- |
+| `isUnion(guards)` | `Guard<TypeOf<T[number]>>` | Accepts mutable or `readonly` (`as const`) tuples |
+| `isIntersection(guards)` | `Guard<Intersection<T>>` | Accepts mutable or `readonly` (`as const`) tuples |
+| `isOptional(guard)` | `Guard<T \| undefined>` | Allows `undefined` or values matching `guard` |
+| `isLiteral(value)` | `Guard<T>` | Strict equality for primitives (`string`, `number`, `boolean`, `bigint`) |
+| `isOneOf(values)` | `Guard<T[number]>` | Matches any primitive in a non-empty tuple |
+| `isEnum(enumObj)` | `Guard<T[keyof T]>` | Supports TS enums (including negative/float numeric) and `as const` objects |
+
 ```typescript
-import { isString, isNumber, isBoolean, isBigInt } from '@frauschert/ts-guard/primitive';
+import { isUnion, isIntersection, isEnum, isOptional, isOneOf, isObject } from "@frauschert/ts-guard/compound";
+import { isString, isNumber } from "@frauschert/ts-guard/primitive";
 
-isString({ minLength: 3, maxLength: 10, pattern: /^[A-Z]/, trim: true })
-isNumber({ min: 0, max: 100, integer: true, positive: true })
-isBoolean()
-isBigInt({ min: 0n, max: 100n, positive: true })
-```
+const isStringOrNumber = isUnion([isString(), isNumber()] as const);
 
-### Complex Types
-```typescript
-import { isDate, isArrayOf, isObject, isInstanceOf } from '@frauschert/ts-guard/compound';
-
-isDate()
-isArrayOf(isString())
-isObject({ name: isString(), age: isNumber() })
-isInstanceOf(MyClass)
-```
-
-### Type Composition
-```typescript
-import { isUnion, isIntersection, isEnum, isOptional, isOneOf } from '@frauschert/ts-guard/compound';
-
-// Union types
-const isStringOrNumber = isUnion([isString(), isNumber()]);
-
-// Intersection types
 const isPerson = isObject({ name: isString() });
 const hasAge = isObject({ age: isNumber() });
-const isPersonWithAge = isIntersection([isPerson, hasAge]);
+const isPersonWithAge = isIntersection([isPerson, hasAge] as const);
 
-// Enum validation
-enum Status { Active = 'ACTIVE', Inactive = 'INACTIVE' }
+const Status = { Active: "ACTIVE", Inactive: "INACTIVE" } as const;
 const isStatus = isEnum(Status);
 
-// Optional values
 const isOptionalString = isOptional(isString());
-
-// Literal values
-const isRole = isOneOf(['admin', 'user', 'guest']);
+const isRole = isOneOf(["admin", "user", "guest"] as const);
 ```
 
-### Node.js Specific Types
-```typescript
-import { isBuffer } from '@frauschert/ts-guard/node';
+### Built-ins & Instances (`@frauschert/ts-guard/compound`)
 
-// Only available in Node.js environment
-isBuffer()
+| Guard | Type | Notes |
+| --- | --- | --- |
+| `isDate()` | `Guard<Date>` | Rejects invalid dates (`NaN` time); cross-realm safe |
+| `isRegExp()` | `Guard<RegExp>` | Rejects `RegExp.prototype`; cross-realm safe |
+| `isError()` | `Guard<Error>` | Uses `Error.isError` when available; cross-realm safe |
+| `isURL(constraints?)` | `Guard<URL>` | `{ protocols? }` (e.g. `["https"]` or `["https:"]`); cross-realm safe |
+| `isFunction()` | `Guard<Function>` | Matches functions and constructors |
+| `isDefined()` | `Guard<NonNullable<unknown>>` | Rejects `null` and `undefined` |
+| `isInstanceOf(ctor)` | `Guard<InstanceType<T>>` | Supports concrete and `abstract` constructors |
+
+### Format Validators (`@frauschert/ts-guard/compound`)
+
+| Guard | Type | Notes |
+| --- | --- | --- |
+| `isEmail()` | `Guard<string>` | Linear-time RFC 5321/5322-aligned checks; 254-char total / 64-char local limits |
+| `isUUID(constraints?)` | `Guard<string>` | RFC 4122/9562 (versions `1`–`8`, variant `[89ab]`); `{ version?, allowNil?, allowMax? }` |
+| `isHexColor()` | `Guard<string>` | Supports `#RGB`, `#RGBA`, `#RRGGBB`, and `#RRGGBBAA` |
+| `isURLString(constraints?)` | `Guard<string>` | Validates parseable URL strings; `{ protocols? }` |
+
+### Promises (`@frauschert/ts-guard/compound`)
+
+`isPromise()` is **strictly synchronous** so it composes cleanly with `isObject`, `isUnion`, etc. Use `isPromiseOf()` when you want to await and validate the resolved value.
+
+```typescript
+import { isPromise, isPromiseOf, isNumber } from "@frauschert/ts-guard";
+
+// Synchronous check (returns boolean)
+const guard = isPromise();
+if (guard(value)) {
+  // value is Promise<unknown>
+}
+
+// Asynchronous resolved-value check (returns Promise<boolean>)
+const isNumberPromise = isPromiseOf(isNumber());
+const ok = await isNumberPromise(Promise.resolve(42)); // true
+const bad = await isNumberPromise(Promise.reject(new Error("fail"))); // false
+```
+
+### Node.js (`@frauschert/ts-guard/node`)
+
+| Guard | Type | Notes |
+| --- | --- | --- |
+| `isBuffer()` | `Guard<Buffer>` | Evaluates Node.js environment dynamically; returns `false` outside Node |
+| `isEventEmitter()` | `Guard<NodeJS.EventEmitter>` | Lazy Node `events` lookup; returns `false` outside Node |
+| `isStream()` | `Guard<NodeJS.ReadableStream \| NodeJS.WritableStream>` | Matches `Readable`/`Writable`/`Duplex`/`Transform`/`PassThrough`; rejects bare `Stream` |
+
+## Memoization
+
+`memoize(guard, options?)` caches predicate results using a `WeakMap` for objects/functions (GC-friendly, zero stringification collisions) and a bounded true-LRU `Map` for primitives (default `maxSize: 1000`). Setting `maxSize <= 0` disables caching.
+
+```typescript
+import { memoize, isObject, isString, isNumber } from "@frauschert/ts-guard";
+
+const isUser = memoize(
+  isObject({
+    id: isNumber(),
+    name: isString(),
+  }),
+  { maxSize: 500 },
+);
+
+// Optional custom key function (also backed by a bounded LRU Map)
+const isKeyedUser = memoize(isUser, {
+  maxSize: 200,
+  keyFn: (value) => JSON.stringify(value),
+});
 ```
 
 ## Type Inference
 
-The library provides full type inference:
-
 ```typescript
-import { isObject, isString, isNumber, TypeOf } from '@frauschert/ts-guard';
+import type { Guard, AsyncGuard, TypeOf } from "@frauschert/ts-guard";
+import { isObject, isOptional, isString, isNumber } from "@frauschert/ts-guard";
 
-const isPerson = isObject({
+const isUser = isObject({
   name: isString(),
   age: isNumber({ positive: true }),
-  email: isOptional(isString())
+  nickname: isOptional(isString()),
 });
 
-type Person = TypeOf<typeof isPerson>;
-// Inferred as: {
+type User = TypeOf<typeof isUser>;
+// {
 //   name: string;
 //   age: number;
-//   email?: string | undefined;
+//   nickname?: string | undefined;
 // }
 ```
 
 ## Contributing
 
-Pull requests are welcome. For major changes, please open an issue first
-to discuss what you would like to change.
+Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
 
-Please make sure to update tests as appropriate.
+Please make sure to update tests and add a changeset (`npx changeset`) for user-facing changes.
 
 ## License
 
-[MIT](https://choosealicense.com/licenses/mit/)
+[MIT](./LICENSE)

@@ -1,7 +1,7 @@
 {
   "name": "@frauschert/ts-guard",
   "version": "2.0.2",
-  "description": "ts-guard is a typescript library that provides composable type guards.\r Its inspired by zod but focusses only on type guards and is more lightweight.",
+  "description": "Lightweight TypeScript library providing composable runtime type guards with full type inference.",
   "type": "commonjs",
   "main": "./lib/index.js",
   "module": "./lib/index.mjs",
