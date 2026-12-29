@@ -15,8 +15,7 @@ ts-guard is a lightweight TypeScript library providing composable type guards wi
 src/guards/
 ├── primitive.ts    → exports primitive guards (isString, isNumber, etc.)
 ├── compound.ts     → exports complex guards (isObject, isArrayOf, isUnion, etc.)
-├── node.ts         → exports Node.js-specific guards (isBuffer)
-├── index.ts        → re-exports all guards
+├── node.ts         → exports Node.js-specific guards (isBuffer, isEventEmitter, isStream)
 └── is{TypeName}/   → each guard in its own folder with implementation + tests
 ```
 

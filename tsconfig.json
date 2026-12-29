@@ -14,7 +14,7 @@
     "removeComments": false,                             /* Emit JSDoc and source comments in declarations. */
     "importHelpers": false,                              /* Allow importing helper functions from tslib once per project. */
 
-    "types": ["jest", "node"],
+    "types": ["node"],
 
     // Added optimizations
     "noUnusedLocals": true,

@@ -5,3 +5,7 @@ export { isString } from "./isString/isString";
 export { isSymbol } from "./isSymbol/isSymbol";
 export { isNull } from "./isNull/isNull";
 export { isUndefined } from "./isUndefined/isUndefined";
+export type { BigIntConstraints } from "./isBigInt/isBigInt";
+export type { NumberConstraints } from "./isNumber/isNumber";
+export type { StringConstraints } from "./isString/isString";
+export type { AsyncGuard, Guard, TypeOf } from "./types";
