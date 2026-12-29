@@ -1,12 +1,20 @@
-import { EnumLike } from "../../types";
-import { isNumber } from "../isNumber/isNumber";
-import { isString } from "../isString/isString";
-import { isUnion } from "../isUnion/isUnion";
-import { Guard } from "../types";
+import type { EnumLike } from "../../types";
+import type { Guard } from "../types";
+
+const hasOwn = Object.prototype.hasOwnProperty;
 
 export function isEnum<T extends EnumLike>(e: T): Guard<T[keyof T]> {
-  const keys = Object.keys(e).filter((k) => !/^\d/.test(k));
-  const values = keys.map((k) => e[k]);
-  const isStringOrNumber = isUnion([isString(), isNumber()]);
-  return (x: unknown): x is T[keyof T] => isStringOrNumber(x) && values.includes(x);
+  const validValues = new Set<string | number>();
+
+  for (const key of Object.keys(e)) {
+    const value = e[key];
+    const isReverseMapping =
+      typeof value === "string" && hasOwn.call(e, value) && typeof e[value] === "number" && String(e[value]) === key;
+
+    if (!isReverseMapping) {
+      validValues.add(value);
+    }
+  }
+
+  return (x: unknown): x is T[keyof T] => (typeof x === "string" || typeof x === "number") && validValues.has(x);
 }
