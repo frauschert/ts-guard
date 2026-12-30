@@ -47,6 +47,16 @@
         "default": "./lib/guards/node.js"
       }
     },
+    "./web": {
+      "import": {
+        "types": "./lib/guards/web.d.mts",
+        "default": "./lib/guards/web.mjs"
+      },
+      "require": {
+        "types": "./lib/guards/web.d.ts",
+        "default": "./lib/guards/web.js"
+      }
+    },
     "./debug": {
       "import": {
         "types": "./lib/debug.d.mts",

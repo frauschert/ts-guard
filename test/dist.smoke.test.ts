@@ -152,6 +152,30 @@ describe("built package (lib/) consumer smoke test", () => {
     expect(compound.withDefault(primitive.isNumber(), 0)("bad")).toBe(0);
     const assertStr = compound.createAssert(primitive.isString());
     expect(() => assertStr(123)).toThrow(TypeError);
+
+    expect(compound.isISODate()("2024-02-29")).toBe(true);
+    expect(compound.isISODateTime()("2025-01-15T12:00:00Z")).toBe(true);
+    expect(compound.isIP()("::1")).toBe(true);
+    expect(compound.isSemVer()("1.2.3-rc.1")).toBe(true);
+    expect(compound.isBase64()("YWJj")).toBe(true);
+    expect(compound.isNonEmptyArray(primitive.isString())(["a"])).toBe(true);
+    expect(compound.isIterable()([])).toBe(true);
+    expect(compound.isAsyncIterable()(new Readable({ read() {} }))).toBe(true);
+    expect(compound.isRecord(primitive.isString(), primitive.isNumber())({ a: 1 })).toBe(true);
+    expect(compound.isDate({ min: new Date("2020-01-01") })(new Date("2025-01-01"))).toBe(true);
+  });
+
+  it("should load and run the './web' entry point via CommonJS require", () => {
+    const web = require(path.resolve(rootDir, pkg.exports["./web"].require.default));
+    expect(web.isAbortSignal()(new AbortController().signal)).toBe(true);
+    expect(web.isArrayBuffer()(new ArrayBuffer(4))).toBe(true);
+    expect(web.isBlob()(new Blob(["hi"]))).toBe(true);
+    expect(web.isFile()(new File(["hi"], "hi.txt"))).toBe(true);
+    expect(web.isFormData()(new FormData())).toBe(true);
+    expect(web.isHeaders()(new Headers())).toBe(true);
+    expect(web.isReadableStream()(new ReadableStream())).toBe(true);
+    expect(web.isRequest()(new Request("https://example.com"))).toBe(true);
+    expect(web.isResponse()(new Response("ok"))).toBe(true);
   });
 
   it("should load and run the './node' entry point via CommonJS require", () => {
@@ -199,6 +223,7 @@ describe("built package (lib/) consumer smoke test", () => {
     const primitiveUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./primitive"].import.default)).href;
     const compoundUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./compound"].import.default)).href;
     const nodeUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./node"].import.default)).href;
+    const webUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./web"].import.default)).href;
     const debugUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./debug"].import.default)).href;
     const standardUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./standard"].import.default)).href;
 
@@ -210,6 +235,7 @@ describe("built package (lib/) consumer smoke test", () => {
       import * as primitive from ${JSON.stringify(primitiveUrl)};
       import * as compound from ${JSON.stringify(compoundUrl)};
       import * as nodeGuards from ${JSON.stringify(nodeUrl)};
+      import * as webGuards from ${JSON.stringify(webUrl)};
       import * as debug from ${JSON.stringify(debugUrl)};
       import * as standard from ${JSON.stringify(standardUrl)};
 
@@ -275,6 +301,27 @@ describe("built package (lib/) consumer smoke test", () => {
       assert.equal(compound.withDefault(primitive.isNumber(), 0)("bad"), 0);
       const assertStr = compound.createAssert(primitive.isString());
       assert.throws(() => assertStr(123), TypeError);
+
+      assert.equal(compound.isISODate()("2024-02-29"), true);
+      assert.equal(compound.isISODateTime()("2025-01-15T12:00:00Z"), true);
+      assert.equal(compound.isIP()("::1"), true);
+      assert.equal(compound.isSemVer()("1.2.3-rc.1"), true);
+      assert.equal(compound.isBase64()("YWJj"), true);
+      assert.equal(compound.isNonEmptyArray(primitive.isString())(["a"]), true);
+      assert.equal(compound.isIterable()([]), true);
+      assert.equal(compound.isAsyncIterable()(new Readable({ read() {} })), true);
+      assert.equal(compound.isRecord(primitive.isString(), primitive.isNumber())({ a: 1 }), true);
+      assert.equal(compound.isDate({ min: new Date("2020-01-01") })(new Date("2025-01-01")), true);
+
+      assert.equal(webGuards.isAbortSignal()(new AbortController().signal), true);
+      assert.equal(webGuards.isArrayBuffer()(new ArrayBuffer(4)), true);
+      assert.equal(webGuards.isBlob()(new Blob(["hi"])), true);
+      assert.equal(webGuards.isFile()(new File(["hi"], "hi.txt")), true);
+      assert.equal(webGuards.isFormData()(new FormData()), true);
+      assert.equal(webGuards.isHeaders()(new Headers()), true);
+      assert.equal(webGuards.isReadableStream()(new ReadableStream()), true);
+      assert.equal(webGuards.isRequest()(new Request("https://example.com")), true);
+      assert.equal(webGuards.isResponse()(new Response("ok")), true);
     `;
 
     execFileSync(process.execPath, ["--input-type=module", "-e", script], {

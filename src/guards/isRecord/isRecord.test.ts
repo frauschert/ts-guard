@@ -1,5 +1,6 @@
 import vm from "vm";
 import { isRecord } from "./isRecord";
+import { isOneOf } from "../isOneOf/isOneOf";
 import { isString } from "../isString/isString";
 import { isNumber } from "../isNumber/isNumber";
 
@@ -96,6 +97,33 @@ describe("isRecord", () => {
         key2: "2",
       };
       expect(isNumberRecord(invalidRecord)).toBe(false);
+    });
+  });
+
+  describe("with keyGuard and valueGuard", () => {
+    it("should validate both keys and values for finite key unions", () => {
+      const guard = isRecord(isOneOf(["a", "b"] as const), isNumber());
+
+      expect(guard({})).toBe(true);
+      expect(guard({ a: 1 })).toBe(true);
+      expect(guard({ a: 1, b: 2 })).toBe(true);
+      expect(guard({ c: 1 })).toBe(false);
+      expect(guard({ a: "1" })).toBe(false);
+      expect(guard(null)).toBe(false);
+    });
+
+    it("should validate constrained string keys and invoke each guard with a single argument", () => {
+      const keySpy = jest.fn((k: unknown): k is string => typeof k === "string" && k.startsWith("x_"));
+      const valSpy = jest.fn((v: unknown): v is number => typeof v === "number");
+      const guard = isRecord(
+        keySpy as unknown as (k: unknown) => k is string,
+        valSpy as unknown as (v: unknown) => v is number,
+      );
+
+      expect(guard({ x_a: 1, x_b: 2 })).toBe(true);
+      expect(keySpy.mock.calls).toEqual([["x_a"], ["x_b"]]);
+      expect(valSpy.mock.calls).toEqual([[1], [2]]);
+      expect(guard({ y_a: 1 })).toBe(false);
     });
   });
 });

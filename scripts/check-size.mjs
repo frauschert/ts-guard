@@ -78,6 +78,11 @@ const checks = [
     budget: 2 * KB,
   },
   {
+    label: "lib/guards/web.mjs",
+    ...measureFile(path.join(libDir, "guards/web.mjs")),
+    budget: 2 * KB,
+  },
+  {
     label: "lib/debug.mjs",
     ...measureFile(path.join(libDir, "debug.mjs")),
     budget: 4 * KB,

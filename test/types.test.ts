@@ -18,6 +18,8 @@ import {
   extendObject,
   isArray,
   isArrayOf,
+  isAsyncIterable,
+  isBase64,
   isBigInt,
   isBoolean,
   isDate,
@@ -29,10 +31,17 @@ import {
   isHexColor,
   isInstanceOf,
   isIntersection,
+  isIP,
+  isIPv4,
+  isIPv6,
+  isISODate,
+  isISODateTime,
+  isIterable,
   isJSON,
   isLazy,
   isLiteral,
   isMap,
+  isNonEmptyArray,
   isNot,
   isNull,
   isNullable,
@@ -50,6 +59,7 @@ import {
   isPromiseOf,
   isRecord,
   isRegExp,
+  isSemVer,
   isSet,
   isStrictObject,
   isString,
@@ -90,13 +100,19 @@ import type {
   AbstractConstructor,
   ArrayConstraints,
   AsyncGuard as CompoundAsyncGuard,
+  Base64Constraints,
+  DateConstraints,
   EnumLike,
   ErrorMessage as CompoundErrorMessage,
   Guard as CompoundGuard,
   GuardAssertion as CompoundGuardAssertion,
+  IPConstraints,
+  ISODateTimeConstraints,
   JsonValue,
+  NonEmptyArray,
   ParseJSONResult as CompoundParseJSONResult,
   Primitive,
+  RecordType,
   SafeParseFailure as CompoundSafeParseFailure,
   SafeParseResult as CompoundSafeParseResult,
   SafeParseSuccess as CompoundSafeParseSuccess,
@@ -107,6 +123,20 @@ import type {
   UUIDVersion,
 } from "../src/guards/compound";
 import type { AsyncGuard as NodeAsyncGuard, Guard as NodeGuard, TypeOf as NodeTypeOf } from "../src/guards/node";
+import {
+  type AsyncGuard as WebAsyncGuard,
+  type Guard as WebGuard,
+  type TypeOf as WebTypeOf,
+  isAbortSignal,
+  isArrayBuffer,
+  isBlob,
+  isFile,
+  isFormData,
+  isHeaders,
+  isReadableStream,
+  isRequest,
+  isResponse,
+} from "../src/guards/web";
 import {
   type AsyncGuard as StandardAsyncGuard,
   type Guard as StandardEntryGuard,
@@ -494,5 +524,91 @@ describe("compile-time type inference", () => {
 
     expect(_checkObj(isUser)).toBe(true);
     expect([_src, _mergedShape, _partialShape, picked, omitted, partial, extended, merged, chained]).toHaveLength(9);
+  });
+
+  it("should infer exact types for real-world guards, constraints, and web entry point", () => {
+    assertType<AssertEqual<Guard<string>, WebGuard<string>>>(true);
+    assertType<AssertEqual<AsyncGuard, WebAsyncGuard>>(true);
+    assertType<AssertEqual<TypeOf<Guard<number>>, WebTypeOf<Guard<number>>>>(true);
+
+    const dateOpts: DateConstraints = { min: new Date(0), max: new Date() };
+    const dtOpts: ISODateTimeConstraints = { requireTimezone: false, allowOffset: true };
+    const ipOpts: IPConstraints = { version: 4 };
+    const b64Opts: Base64Constraints = { urlSafe: true, padding: false };
+
+    const _constrainedDate = isDate(dateOpts);
+    const _recStr = isRecord(isString(), isNumber());
+    const _recUnion = isRecord(isOneOf(["a", "b"] as const), isNumber());
+    const _nonEmpty = isNonEmptyArray(isString());
+    const _iter = isIterable();
+    const _asyncIter = isAsyncIterable();
+    const _isoDate = isISODate();
+    const _isoDt = isISODateTime(dtOpts);
+    const _ip = isIP(ipOpts);
+    const _ipv4 = isIPv4();
+    const _ipv6 = isIPv6();
+    const _semver = isSemVer();
+    const _b64 = isBase64(b64Opts);
+
+    assertType<AssertEqual<TypeOf<typeof _constrainedDate>, Date>>(true);
+    assertType<AssertEqual<RecordType<string, number>, Record<string, number>>>(true);
+    assertType<AssertEqual<TypeOf<typeof _recStr>, Record<string, number>>>(true);
+    assertType<AssertEqual<TypeOf<typeof _recUnion>, Partial<Record<"a" | "b", number>>>>(true);
+    assertType<AssertEqual<TypeOf<typeof _nonEmpty>, NonEmptyArray<string>>>(true);
+    assertType<AssertEqual<TypeOf<typeof _nonEmpty>, [string, ...string[]]>>(true);
+    assertType<AssertEqual<TypeOf<typeof _iter>, Iterable<unknown>>>(true);
+    assertType<AssertEqual<TypeOf<typeof _asyncIter>, AsyncIterable<unknown>>>(true);
+    assertType<AssertEqual<TypeOf<typeof _isoDate>, string>>(true);
+    assertType<AssertEqual<TypeOf<typeof _isoDt>, string>>(true);
+    assertType<AssertEqual<TypeOf<typeof _ip>, string>>(true);
+    assertType<AssertEqual<TypeOf<typeof _ipv4>, string>>(true);
+    assertType<AssertEqual<TypeOf<typeof _ipv6>, string>>(true);
+    assertType<AssertEqual<TypeOf<typeof _semver>, string>>(true);
+    assertType<AssertEqual<TypeOf<typeof _b64>, string>>(true);
+
+    const _sig = isAbortSignal();
+    const _ab = isArrayBuffer();
+    const _blob = isBlob();
+    const _file = isFile();
+    const _fd = isFormData();
+    const _hdr = isHeaders();
+    const _rs = isReadableStream();
+    const _req = isRequest();
+    const _res = isResponse();
+
+    assertType<AssertEqual<TypeOf<typeof _sig>, AbortSignal>>(true);
+    assertType<AssertEqual<TypeOf<typeof _ab>, ArrayBuffer>>(true);
+    assertType<AssertEqual<TypeOf<typeof _blob>, Blob>>(true);
+    assertType<AssertEqual<TypeOf<typeof _file>, File>>(true);
+    assertType<AssertEqual<TypeOf<typeof _fd>, FormData>>(true);
+    assertType<AssertEqual<TypeOf<typeof _hdr>, Headers>>(true);
+    assertType<AssertEqual<TypeOf<typeof _rs>, ReadableStream<unknown>>>(true);
+    assertType<AssertEqual<TypeOf<typeof _req>, Request>>(true);
+    assertType<AssertEqual<TypeOf<typeof _res>, Response>>(true);
+
+    expect([
+      _constrainedDate,
+      _recStr,
+      _recUnion,
+      _nonEmpty,
+      _iter,
+      _asyncIter,
+      _isoDate,
+      _isoDt,
+      _ip,
+      _ipv4,
+      _ipv6,
+      _semver,
+      _b64,
+      _sig,
+      _ab,
+      _blob,
+      _file,
+      _fd,
+      _hdr,
+      _rs,
+      _req,
+      _res,
+    ]).toHaveLength(22);
   });
 });

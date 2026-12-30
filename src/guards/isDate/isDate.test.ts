@@ -36,4 +36,34 @@ describe("isDate", () => {
     expect(guard([])).toBe(false);
     expect(guard(true)).toBe(false);
   });
+
+  it("should enforce inclusive min and max DateConstraints and fail closed on invalid bounds", () => {
+    const min = new Date("2024-01-01T00:00:00.000Z");
+    const max = new Date("2024-12-31T23:59:59.999Z");
+
+    const afterMin = isDate({ min });
+    const beforeMax = isDate({ max });
+    const inRange = isDate({ min, max });
+
+    expect(afterMin(new Date("2024-01-01T00:00:00.000Z"))).toBe(true);
+    expect(afterMin(new Date("2023-12-31T23:59:59.999Z"))).toBe(false);
+
+    expect(beforeMax(new Date("2024-12-31T23:59:59.999Z"))).toBe(true);
+    expect(beforeMax(new Date("2025-01-01T00:00:00.000Z"))).toBe(false);
+
+    expect(inRange(new Date("2024-06-15T12:00:00.000Z"))).toBe(true);
+    expect(inRange(min)).toBe(true);
+    expect(inRange(max)).toBe(true);
+    expect(inRange(new Date("2023-06-15T12:00:00.000Z"))).toBe(false);
+    expect(inRange(new Date("2025-06-15T12:00:00.000Z"))).toBe(false);
+    expect(inRange(vm.runInNewContext("new Date('2024-06-15T12:00:00.000Z')"))).toBe(true);
+    expect(inRange(vm.runInNewContext("new Date('2020-01-01T00:00:00.000Z')"))).toBe(false);
+
+    const invalidMin = isDate({ min: new Date("invalid") });
+    const invalidMax = isDate({ max: new Date("invalid") });
+    expect(invalidMin(new Date("2024-06-15"))).toBe(false);
+    expect(invalidMax(new Date("2024-06-15"))).toBe(false);
+
+    expect(isDate({})).toBe(guard);
+  });
 });

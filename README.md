@@ -53,6 +53,7 @@ All entry points export both ESM and CJS builds plus the core types `Guard`, `As
 | `@frauschert/ts-guard/primitive` | Primitive guards, `StringConstraints`, `NumberConstraints`, `BigIntConstraints`, and core types |
 | `@frauschert/ts-guard/compound` | Compound/collection/format/promise guards, parsing/assertion helpers, `ArrayConstraints`, `AbstractConstructor`, `URLConstraints`, `UUIDConstraints`, `UUIDVersion`, `EnumLike`, `Primitive`, and core types |
 | `@frauschert/ts-guard/node` | Node.js guards (`isBuffer`, `isEventEmitter`, `isStream`) and core types |
+| `@frauschert/ts-guard/web` | Web / WinterCG guards (`isAbortSignal`, `isArrayBuffer`, `isBlob`, `isFile`, `isFormData`, `isHeaders`, `isReadableStream`, `isRequest`, `isResponse`) and core types |
 | `@frauschert/ts-guard/debug` | Optional path-aware explain mode (`explain`, `withLabel`, `isExplainGuard`, `formatIssues`, `explain*` combinators) |
 | `@frauschert/ts-guard/standard` | Zero-dependency [Standard Schema v1](https://standardschema.dev/) adapter (`toStandardSchema`, `isStandardSchema`, and spec types) |
 
@@ -84,6 +85,7 @@ Every guard is a **factory function** that returns a `Guard<T>` (`(x: unknown) =
 | --- | --- | --- |
 | `isArray()` | `Guard<unknown[]>` | Uses `Array.isArray` |
 | `isArrayOf(itemGuard, constraints?)` | `Guard<A[]>` | `{ minLength?, maxLength?, unique? }`; rejects sparse holes |
+| `isNonEmptyArray(itemGuard, constraints?)` | `Guard<[A, ...A[]]>` | Like `isArrayOf`, always requires length >= 1 |
 | `isTuple(guards)` | `Guard<{ [K in keyof T]: TypeOf<T[K]> }>` | Fixed-length positional validation |
 | `isObject(source)` | `ObjectGuard<T>` | Own props only, rejects arrays/built-ins, exposes frozen `.shape` & `.strict` |
 | `isStrictObject(source)` | `ObjectGuard<T>` | Like `isObject`, rejects unknown own keys (`.strict === true`) |
@@ -94,7 +96,9 @@ Every guard is a **factory function** that returns a `Guard<T>` (`(x: unknown) =
 | `extendObject(base, ext)` | `ObjectGuard<MergeShapes<A, B>>` | Extends shape with right-biased key override; preserves `.strict` |
 | `mergeObjects(a, b)` | `ObjectGuard<MergeShapes<A, B>>` | Merges two shapes/guards (right-biased; strict if either is strict) |
 | `isPlainObject()` | `Guard<Record<string, unknown>>` | Accepts `{}`, `Object.create(null)`, and cross-realm plain objects |
-| `isRecord(valueGuard)` | `Guard<Record<string, T>>` | Plain objects only (including `Object.create(null)`) |
+| `isRecord(valueGuard)` / `isRecord(keyGuard, valueGuard)` | `Guard<Record<string, T>>` / `Guard<RecordType<K, V>>` | Plain objects only; optional key guard (`Partial<Record<K, V>>` for finite unions) |
+| `isIterable()` | `Guard<Iterable<unknown>>` | Checks `[Symbol.iterator]` method |
+| `isAsyncIterable()` | `Guard<AsyncIterable<unknown>>` | Checks `[Symbol.asyncIterator]` method |
 | `isMap(keyGuard, valueGuard)` | `Guard<Map<K, V>>` | Cross-realm brand-checked |
 | `isSet(guard)` | `Guard<Set<T>>` | Cross-realm brand-checked |
 | `isTypedArray()` | `Guard<TypedArray>` | Matches all 11 standard ES2020 TypedArrays; rejects `DataView` |
@@ -143,7 +147,7 @@ const isRole = isOneOf(["admin", "user", "guest"] as const);
 
 | Guard | Type | Notes |
 | --- | --- | --- |
-| `isDate()` | `Guard<Date>` | Rejects invalid dates (`NaN` time); cross-realm safe |
+| `isDate(constraints?)` | `Guard<Date>` | `{ min?, max? }` inclusive bounds; rejects invalid dates (`NaN` time); cross-realm safe |
 | `isRegExp()` | `Guard<RegExp>` | Rejects `RegExp.prototype`; cross-realm safe |
 | `isError()` | `Guard<Error>` | Uses `Error.isError` when available; cross-realm safe |
 | `isURL(constraints?)` | `Guard<URL>` | `{ protocols? }` (e.g. `["https"]` or `["https:"]`); cross-realm safe |
@@ -159,6 +163,11 @@ const isRole = isOneOf(["admin", "user", "guest"] as const);
 | `isUUID(constraints?)` | `Guard<string>` | RFC 4122/9562 (versions `1`–`8`, variant `[89ab]`); `{ version?, allowNil?, allowMax? }` |
 | `isHexColor()` | `Guard<string>` | Supports `#RGB`, `#RGBA`, `#RRGGBB`, and `#RRGGBBAA` |
 | `isURLString(constraints?)` | `Guard<string>` | Validates parseable URL strings; `{ protocols? }` |
+| `isISODate()` | `Guard<string>` | Strict `YYYY-MM-DD` with real calendar & leap-year checks |
+| `isISODateTime(constraints?)` | `Guard<string>` | ISO 8601 date-time; `{ requireTimezone?, allowOffset? }` (default both `true`) |
+| `isIP(constraints?)` / `isIPv4()` / `isIPv6()` | `Guard<string>` | Linear-time IPv4 & RFC 4291/5952 IPv6 (incl. embedded IPv4); `{ version?: 4 \| 6 }` |
+| `isSemVer()` | `Guard<string>` | Strict SemVer 2.0.0 validation (no leading `v`) |
+| `isBase64(constraints?)` | `Guard<string>` | Linear-time Base64; `{ urlSafe?, padding? }` |
 | `isJSON()` | `Guard<JsonValue>` | Validates finite JSON values; allows DAGs, rejects cycles & sparse arrays |
 
 ### Promises (`@frauschert/ts-guard/compound`)
@@ -187,6 +196,22 @@ const bad = await isNumberPromise(Promise.reject(new Error("fail"))); // false
 | `isBuffer()` | `Guard<Buffer>` | Evaluates Node.js environment dynamically; returns `false` outside Node |
 | `isEventEmitter()` | `Guard<NodeJS.EventEmitter>` | Lazy Node `events` lookup; returns `false` outside Node |
 | `isStream()` | `Guard<NodeJS.ReadableStream \| NodeJS.WritableStream>` | Matches `Readable`/`Writable`/`Duplex`/`Transform`/`PassThrough`; rejects bare `Stream` |
+
+### Web / WinterCG (`@frauschert/ts-guard/web`)
+
+Dynamic global lookups (safe when a global is absent) plus cross-realm brand checking for `ArrayBuffer`:
+
+| Guard | Type | Notes |
+| --- | --- | --- |
+| `isAbortSignal()` | `Guard<AbortSignal>` | Safe if global is absent |
+| `isArrayBuffer()` | `Guard<ArrayBuffer>` | Cross-realm brand-checked; rejects `SharedArrayBuffer` & views |
+| `isBlob()` | `Guard<Blob>` | Matches `Blob` (and `File`) |
+| `isFile()` | `Guard<File>` | Matches `File`; rejects plain `Blob` |
+| `isFormData()` | `Guard<FormData>` | Safe if global is absent |
+| `isHeaders()` | `Guard<Headers>` | Safe if global is absent |
+| `isReadableStream()` | `Guard<ReadableStream<unknown>>` | Safe if global is absent |
+| `isRequest()` | `Guard<Request>` | Safe if global is absent |
+| `isResponse()` | `Guard<Response>` | Safe if global is absent |
 
 ## Memoization
 
