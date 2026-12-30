@@ -85,11 +85,14 @@ Every guard is a **factory function** that returns a `Guard<T>` (`(x: unknown) =
 | `isArray()` | `Guard<unknown[]>` | Uses `Array.isArray` |
 | `isArrayOf(itemGuard, constraints?)` | `Guard<A[]>` | `{ minLength?, maxLength?, unique? }`; rejects sparse holes |
 | `isTuple(guards)` | `Guard<{ [K in keyof T]: TypeOf<T[K]> }>` | Fixed-length positional validation |
-| `isObject(propertyGuards)` | `Guard<InferredObject<T>>` | Own properties only, rejects arrays/built-ins, infers `?` for `isOptional` |
-| `isStrictObject(propertyGuards)` | `Guard<InferredObject<T>>` | Like `isObject`, but rejects unknown/extra own keys |
-| `isPartial(propertyGuards)` | `Guard<Partial<InferredObject<T>>>` | Makes all properties optional (`undefined` or omitted allowed) |
-| `isPick(propertyGuards, keys)` | `Guard<Pick<InferredObject<T>, K>>` | Validates only the picked subset of keys |
-| `isOmit(propertyGuards, keys)` | `Guard<Omit<InferredObject<T>, K>>` | Validates all keys except the omitted subset |
+| `isObject(source)` | `ObjectGuard<T>` | Own props only, rejects arrays/built-ins, exposes frozen `.shape` & `.strict` |
+| `isStrictObject(source)` | `ObjectGuard<T>` | Like `isObject`, rejects unknown own keys (`.strict === true`) |
+| `isObjectGuard()` | `Guard<ObjectGuard<...>>` | Runtime check for guards created with `isObject` / `isStrictObject` |
+| `isPartial(source)` | `ObjectGuard<PartialShape<T>>` | Makes all properties optional; preserves `.strict` |
+| `isPick(source, keys)` | `ObjectGuard<Pick<T, K>>` | Validates only picked keys; preserves `.strict` |
+| `isOmit(source, keys)` | `ObjectGuard<Omit<T, K>>` | Validates all keys except omitted; preserves `.strict` |
+| `extendObject(base, ext)` | `ObjectGuard<MergeShapes<A, B>>` | Extends shape with right-biased key override; preserves `.strict` |
+| `mergeObjects(a, b)` | `ObjectGuard<MergeShapes<A, B>>` | Merges two shapes/guards (right-biased; strict if either is strict) |
 | `isPlainObject()` | `Guard<Record<string, unknown>>` | Accepts `{}`, `Object.create(null)`, and cross-realm plain objects |
 | `isRecord(valueGuard)` | `Guard<Record<string, T>>` | Plain objects only (including `Object.create(null)`) |
 | `isMap(keyGuard, valueGuard)` | `Guard<Map<K, V>>` | Cross-realm brand-checked |
@@ -341,6 +344,24 @@ const port = toPort(maybePort);
 // Reusable assertion function (annotate explicitly with GuardAssertion<T> for TS2775)
 const assertUser: GuardAssertion<{ id: number; name: string }> = createAssert(isUser);
 assertUser(unknownInput);
+```
+
+## Composable Object Shapes
+
+Guards returned by `isObject` and `isStrictObject` expose a frozen, read-only `.shape` and `.strict` flag. `isObject`, `isStrictObject`, `isPick`, `isOmit`, `isPartial`, `extendObject`, and `mergeObjects` all accept **either** a raw shape or an existing `ObjectGuard`:
+
+```typescript
+import { extendObject, isNumber, isObject, isOmit, isPartial, isStrictObject, isString, mergeObjects } from "@frauschert/ts-guard";
+
+const isUser = isStrictObject({
+  id: isNumber(),
+  name: isString(),
+  password: isString(),
+});
+
+const isPublicUser = isOmit(isUser, ["password"]); // preserves strict: true
+const isUserPatch = extendObject(isPartial(isPublicUser), { id: isNumber() });
+const isAdmin = mergeObjects(isPublicUser, isObject({ role: isString() }));
 ```
 
 ## Benchmarks

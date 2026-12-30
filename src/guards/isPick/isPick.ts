@@ -1,20 +1,28 @@
 import type { Guard } from "../types";
-import { type InferredObject, type PropertyGuards, isObject } from "../isObject/isObject";
+import {
+  type ObjectGuard,
+  type ObjectShapeSource,
+  type PropertyGuards,
+  createObjectGuard,
+  resolveObjectSource,
+  setOwnProperty,
+} from "../isObject/isObject";
 
 const hasOwn = Object.prototype.hasOwnProperty;
 
 export function isPick<T extends Record<string, unknown>, K extends keyof T>(
-  propertyGuards: PropertyGuards<T>,
+  source: ObjectShapeSource<T>,
   keys: readonly K[],
-): Guard<InferredObject<Pick<T, K>>> {
+): ObjectGuard<Pick<T, K>> {
+  const { shape, strict } = resolveObjectSource(source);
   const picked: Record<string, Guard<unknown>> = {};
 
   for (const key of keys) {
     const k = key as string;
-    if (hasOwn.call(propertyGuards, k)) {
-      picked[k] = propertyGuards[key] as Guard<unknown>;
+    if (hasOwn.call(shape, k)) {
+      setOwnProperty(picked, k, shape[key] as Guard<unknown>);
     }
   }
 
-  return isObject(picked) as Guard<InferredObject<Pick<T, K>>>;
+  return createObjectGuard(picked as PropertyGuards<Pick<T, K>>, strict);
 }

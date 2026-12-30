@@ -104,6 +104,14 @@ describe("built package (lib/) consumer smoke test", () => {
     const isPerson = main.isObject({ name: main.isString(), age: main.isNumber() });
     expect(isPerson({ name: "Ada", age: 30 })).toBe(true);
     expect(isPerson({ name: "Ada", age: "30" })).toBe(false);
+    expect(main.isObjectGuard()(isPerson)).toBe(true);
+    expect(main.isOmit(isPerson, ["age"])({ name: "Ada" })).toBe(true);
+    expect(main.extendObject(isPerson, { active: main.isBoolean() })({ name: "Ada", age: 30, active: true })).toBe(
+      true,
+    );
+    expect(
+      main.mergeObjects(isPerson, main.isObject({ role: main.isString() }))({ name: "Ada", age: 30, role: "admin" }),
+    ).toBe(true);
 
     const memoizedIsString = main.memoize(main.isString());
     expect(memoizedIsString("ok")).toBe(true);
@@ -211,6 +219,13 @@ describe("built package (lib/) consumer smoke test", () => {
       const isPerson = main.isObject({ name: main.isString(), age: main.isNumber() });
       assert.equal(isPerson({ name: "Ada", age: 30 }), true);
       assert.equal(isPerson({ name: "Ada", age: "30" }), false);
+      assert.equal(main.isObjectGuard()(isPerson), true);
+      assert.equal(main.isOmit(isPerson, ["age"])({ name: "Ada" }), true);
+      assert.equal(main.extendObject(isPerson, { active: main.isBoolean() })({ name: "Ada", age: 30, active: true }), true);
+      assert.equal(
+        main.mergeObjects(isPerson, main.isObject({ role: main.isString() }))({ name: "Ada", age: 30, role: "admin" }),
+        true,
+      );
 
       const memoizedIsString = main.memoize(main.isString());
       assert.equal(memoizedIsString("ok"), true);

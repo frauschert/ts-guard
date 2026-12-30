@@ -4,13 +4,18 @@ import {
   type Guard,
   type GuardAssertion,
   type MemoizeOptions,
+  type MergeShapes,
+  type ObjectGuard,
+  type ObjectShapeSource,
   type ParseJSONResult,
+  type PartialShape,
   type SafeParseFailure,
   type SafeParseResult,
   type SafeParseSuccess,
   type TypeOf,
   assertGuard,
   createAssert,
+  extendObject,
   isArray,
   isArrayOf,
   isBigInt,
@@ -34,6 +39,7 @@ import {
   isNullish,
   isNumber,
   isObject,
+  isObjectGuard,
   isOmit,
   isOneOf,
   isOptional,
@@ -56,6 +62,7 @@ import {
   isUnion,
   isUUID,
   memoize,
+  mergeObjects,
   parse,
   parseJSON,
   refine,
@@ -442,5 +449,50 @@ describe("compile-time type inference", () => {
     expect(jsonRes.ok).toBe(true);
     expect(toChoice("z")).toBe("a");
     expect(unknownVal).toBe("hello");
+  });
+
+  it("should infer exact types for composable ObjectGuard shapes", () => {
+    const isUser = isObject({
+      id: isNumber(),
+      name: isString(),
+      email: isOptional(isString()),
+    });
+    const isStrictUser = isStrictObject(isUser);
+
+    const _checkObj = isObjectGuard();
+    assertType<AssertEqual<TypeOf<typeof _checkObj>, ObjectGuard<Record<string, unknown>>>>(true);
+
+    const _src: ObjectShapeSource<{ id: number }> = isObject({ id: isNumber() });
+    const _mergedShape: MergeShapes<{ id: string; ok: boolean }, { id: number }> = { id: 1, ok: true };
+    const _partialShape: PartialShape<{ id: number }> = { id: undefined };
+
+    const picked = isPick(isUser, ["id", "name"]);
+    const omitted = isOmit(isStrictUser, ["email"]);
+    const partial = isPartial(isUser);
+    const extended = extendObject(isUser, { id: isString(), email: isString(), active: isBoolean() });
+    const merged = mergeObjects(isUser, isObject({ id: isString(), role: isString() }));
+    const chained = extendObject(isPartial(isStrictUser), { id: isNumber() });
+
+    assertType<AssertEqual<TypeOf<typeof isStrictUser>, { id: number; name: string; email?: string | undefined }>>(
+      true,
+    );
+    assertType<AssertEqual<TypeOf<typeof picked>, { id: number; name: string }>>(true);
+    assertType<AssertEqual<TypeOf<typeof omitted>, { id: number; name: string }>>(true);
+    assertType<AssertEqual<TypeOf<typeof partial>, { id?: number; name?: string; email?: string | undefined }>>(true);
+    assertType<AssertEqual<TypeOf<typeof extended>, { id: string; name: string; email: string; active: boolean }>>(
+      true,
+    );
+    assertType<
+      AssertEqual<TypeOf<typeof merged>, { id: string; name: string; email?: string | undefined; role: string }>
+    >(true);
+    assertType<AssertEqual<TypeOf<typeof chained>, { id: number; name?: string; email?: string | undefined }>>(true);
+
+    // @ts-expect-error invalid key for picked ObjectGuard
+    expect(isPick(isUser, ["bogus"])).toBeDefined();
+    // @ts-expect-error invalid key for omitted ObjectGuard
+    expect(isOmit(isUser, ["bogus"])).toBeDefined();
+
+    expect(_checkObj(isUser)).toBe(true);
+    expect([_src, _mergedShape, _partialShape, picked, omitted, partial, extended, merged, chained]).toHaveLength(9);
   });
 });

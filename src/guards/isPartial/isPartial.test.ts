@@ -1,5 +1,8 @@
 import type { TypeOf } from "../types";
+import { extendObject } from "../extendObject/extendObject";
 import { isNumber } from "../isNumber/isNumber";
+import { isObject } from "../isObject/isObject";
+import { isStrictObject } from "../isStrictObject/isStrictObject";
 import { isString } from "../isString/isString";
 import { isPartial } from "./isPartial";
 
@@ -29,5 +32,27 @@ describe("isPartial", () => {
   it("should ignore inherited prototype properties", () => {
     const inherited = Object.create({ age: "invalid" });
     expect(isPartialUser(inherited)).toBe(true);
+  });
+
+  it("should accept loose and strict ObjectGuards, preserve strictness, and chain with extendObject", () => {
+    const looseUser = isObject({ name: isString(), age: isNumber() });
+    const strictUser = isStrictObject({ name: isString(), age: isNumber() });
+
+    const loosePartial = isPartial(looseUser);
+    const strictPartial = isPartial(strictUser);
+
+    expect(loosePartial.strict).toBe(false);
+    expect(loosePartial({ name: "Ada", extra: true })).toBe(true);
+
+    expect(strictPartial.strict).toBe(true);
+    expect(strictPartial({ name: "Ada" })).toBe(true);
+    expect(strictPartial({ name: "Ada", extra: true })).toBe(false);
+
+    const updateUser = extendObject(strictPartial, { id: isNumber() });
+    expect(updateUser.strict).toBe(true);
+    expect(updateUser({ id: 1 })).toBe(true);
+    expect(updateUser({ id: 1, name: "Ada" })).toBe(true);
+    expect(updateUser({ name: "Ada" })).toBe(false);
+    expect(updateUser({ id: 1, extra: true })).toBe(false);
   });
 });

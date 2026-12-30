@@ -1,6 +1,7 @@
 import vm from "vm";
 import type { TypeOf } from "../types";
-import { isObject } from "./isObject";
+import { isObject, isObjectGuard } from "./isObject";
+import { isStrictObject } from "../isStrictObject/isStrictObject";
 import { isFunction } from "../isFunction/isFunction";
 import { isNumber } from "../isNumber/isNumber";
 import { isOptional } from "../isOptional/isOptional";
@@ -148,5 +149,40 @@ describe("isObject", () => {
     } finally {
       entriesSpy.mockRestore();
     }
+  });
+
+  it("should expose frozen defensive shape and strict metadata", () => {
+    const rawShape = { name: isString(), age: isNumber() };
+    const guard = isObject(rawShape);
+
+    expect(guard.strict).toBe(false);
+    expect(Object.isFrozen(guard.shape)).toBe(true);
+    expect(guard.shape).not.toBe(rawShape);
+    expect(Object.keys(guard.shape)).toEqual(["name", "age"]);
+
+    (rawShape as Record<string, unknown>).name = isNumber();
+    expect(guard({ name: "Ada", age: 36 })).toBe(true);
+    expect(guard({ name: 123, age: 36 })).toBe(false);
+  });
+
+  it("should allow relaxing a strict ObjectGuard via isObject", () => {
+    const strictUser = isStrictObject({ name: isString() });
+    const looseUser = isObject(strictUser);
+
+    expect(strictUser.strict).toBe(true);
+    expect(looseUser.strict).toBe(false);
+    expect(strictUser({ name: "Ada", extra: true })).toBe(false);
+    expect(looseUser({ name: "Ada", extra: true })).toBe(true);
+  });
+
+  it("should identify ObjectGuard instances with isObjectGuard", () => {
+    const check = isObjectGuard();
+    expect(check(isObject({ a: isString() }))).toBe(true);
+    expect(check(isStrictObject({ a: isString() }))).toBe(true);
+    expect(check(isString())).toBe(false);
+    expect(check({ shape: {}, strict: false })).toBe(false);
+    expect(check(Object.assign(() => true, { shape: null, strict: false }))).toBe(false);
+    expect(check(Object.assign(() => true, { shape: {}, strict: "no" }))).toBe(false);
+    expect(check(null)).toBe(false);
   });
 });

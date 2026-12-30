@@ -1,24 +1,24 @@
 import type { Guard } from "../types";
-import { type InferredObject, type PropertyGuards, type Simplify, isObjectCandidate } from "../isObject/isObject";
-
-const hasOwn = Object.prototype.hasOwnProperty;
+import { isOptional } from "../isOptional/isOptional";
+import {
+  type ObjectGuard,
+  type ObjectShapeSource,
+  type PartialShape,
+  type PropertyGuards,
+  createObjectGuard,
+  resolveObjectSource,
+  setOwnProperty,
+} from "../isObject/isObject";
 
 export function isPartial<T extends Record<string, unknown>>(
-  propertyGuards: PropertyGuards<T>,
-): Guard<Simplify<Partial<InferredObject<T>>>> {
-  const entries = Object.entries(propertyGuards) as [string, Guard<unknown>][];
+  source: ObjectShapeSource<T>,
+): ObjectGuard<PartialShape<T>> {
+  const { shape, strict } = resolveObjectSource(source);
+  const partialShape: Record<string, Guard<unknown>> = {};
 
-  return (x: unknown): x is Simplify<Partial<InferredObject<T>>> => {
-    if (!isObjectCandidate(x)) {
-      return false;
-    }
+  for (const [key, propGuard] of Object.entries(shape)) {
+    setOwnProperty(partialShape, key, isOptional(propGuard as Guard<unknown>));
+  }
 
-    for (const [key, propGuard] of entries) {
-      if (hasOwn.call(x, key) && x[key] !== undefined && !propGuard(x[key])) {
-        return false;
-      }
-    }
-
-    return true;
-  };
+  return createObjectGuard(partialShape as PropertyGuards<PartialShape<T>>, strict);
 }
