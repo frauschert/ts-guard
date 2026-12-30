@@ -1,5 +1,7 @@
-import type { ExplainGuard, ValidationIssue } from "../debug";
+import { type ValidationIssue, isExplainGuard } from "../debug/isExplainGuard";
 import type { AsyncGuard, Guard, TypeOf } from "../guards/types";
+
+const checkExplainGuard = isExplainGuard();
 
 export type { AsyncGuard, Guard, TypeOf };
 
@@ -101,8 +103,7 @@ const VENDOR = "@frauschert/ts-guard" as const;
  * into a callable `StandardGuard<T>` conforming to Standard Schema v1.
  */
 export function toStandardSchema<T>(guard: Guard<T>, options?: StandardSchemaOptions): StandardGuard<T> {
-  const explainFn =
-    typeof (guard as Partial<ExplainGuard<T>>).explain === "function" ? (guard as ExplainGuard<T>).explain : undefined;
+  const explainGuard = checkExplainGuard(guard) ? guard : undefined;
 
   const customMessage = options?.message;
   const resolveMessage = (value: unknown): string => {
@@ -113,8 +114,8 @@ export function toStandardSchema<T>(guard: Guard<T>, options?: StandardSchemaOpt
   };
 
   const validate = (value: unknown): StandardSchemaV1.Result<T> => {
-    if (explainFn) {
-      const rawIssues: ValidationIssue[] = explainFn(value, []);
+    if (explainGuard) {
+      const rawIssues: ValidationIssue[] = explainGuard.explain(value, []);
       if (rawIssues.length === 0) {
         return { value: value as T };
       }

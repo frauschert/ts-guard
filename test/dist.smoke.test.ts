@@ -132,6 +132,18 @@ describe("built package (lib/) consumer smoke test", () => {
     expect(compound.isPromise()({ then: () => {} })).toBe(false);
     await expect(compound.isPromiseOf(primitive.isNumber())(Promise.resolve(42))).resolves.toBe(true);
     await expect(compound.isPromiseOf(primitive.isNumber())(Promise.resolve("no"))).resolves.toBe(false);
+
+    const debug = require(path.resolve(rootDir, pkg.exports["./debug"].require.default));
+    const userExplain = debug.explainObject({ name: debug.withLabel(primitive.isString(), "string") });
+    expect(compound.parse(primitive.isString(), "hi")).toBe("hi");
+    expect(() => compound.parse(userExplain, { name: 42 })).toThrow("name: expected string, received number");
+    expect(compound.safeParse(primitive.isNumber(), 7)).toEqual({ ok: true, value: 7 });
+    expect(compound.safeParse(primitive.isNumber(), "x").ok).toBe(false);
+    expect(compound.parseJSON(userExplain, '{"name":"Ada"}')).toEqual({ ok: true, value: { name: "Ada" } });
+    expect(compound.parseJSON(userExplain, '{"name":42}').error.message).toBe("name: expected string, received number");
+    expect(compound.withDefault(primitive.isNumber(), 0)("bad")).toBe(0);
+    const assertStr = compound.createAssert(primitive.isString());
+    expect(() => assertStr(123)).toThrow(TypeError);
   });
 
   it("should load and run the './node' entry point via CommonJS require", () => {
@@ -152,6 +164,8 @@ describe("built package (lib/) consumer smoke test", () => {
     const fail = debug.explain(userGuard, { name: 42 });
     expect(fail.ok).toBe(false);
     expect(debug.formatIssues(fail.issues)).toBe("name: expected string, received number");
+    expect(debug.isExplainGuard()(userGuard)).toBe(true);
+    expect(debug.isExplainGuard()(primitive.isString())).toBe(false);
   });
 
   it("should load and run the './standard' entry point via CommonJS require", () => {
@@ -224,6 +238,8 @@ describe("built package (lib/) consumer smoke test", () => {
       const debugFail = debug.explain(userGuard, { name: 42 });
       assert.equal(debugFail.ok, false);
       assert.equal(debug.formatIssues(debugFail.issues), "name: expected string, received number");
+      assert.equal(debug.isExplainGuard()(userGuard), true);
+      assert.equal(debug.isExplainGuard()(primitive.isString()), false);
 
       const strSchema = standard.toStandardSchema(primitive.isString());
       assert.equal(standard.isStandardSchema()(strSchema), true);
@@ -234,6 +250,16 @@ describe("built package (lib/) consumer smoke test", () => {
       assert.deepEqual(userSchema["~standard"].validate({ name: 42 }), {
         issues: [{ message: "expected string, received number", path: ["name"] }],
       });
+
+      assert.equal(compound.parse(primitive.isString(), "hi"), "hi");
+      assert.throws(() => compound.parse(userGuard, { name: 42 }), /name: expected string, received number/);
+      assert.deepEqual(compound.safeParse(primitive.isNumber(), 7), { ok: true, value: 7 });
+      assert.equal(compound.safeParse(primitive.isNumber(), "x").ok, false);
+      assert.deepEqual(compound.parseJSON(userGuard, '{"name":"Ada"}'), { ok: true, value: { name: "Ada" } });
+      assert.equal(compound.parseJSON(userGuard, '{"name":42}').error.message, "name: expected string, received number");
+      assert.equal(compound.withDefault(primitive.isNumber(), 0)("bad"), 0);
+      const assertStr = compound.createAssert(primitive.isString());
+      assert.throws(() => assertStr(123), TypeError);
     `;
 
     execFileSync(process.execPath, ["--input-type=module", "-e", script], {

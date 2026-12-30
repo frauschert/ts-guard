@@ -49,11 +49,11 @@ All entry points export both ESM and CJS builds plus the core types `Guard`, `As
 
 | Entry Point | Exports |
 | --- | --- |
-| `@frauschert/ts-guard` | All primitive & compound guards, `memoize`, `MemoizeOptions`, and core/constraint types |
+| `@frauschert/ts-guard` | All primitive & compound guards, parsing/assertion helpers (`parse`, `safeParse`, `parseJSON`, `withDefault`, `createAssert`), `memoize`, `MemoizeOptions`, and core/constraint types |
 | `@frauschert/ts-guard/primitive` | Primitive guards, `StringConstraints`, `NumberConstraints`, `BigIntConstraints`, and core types |
-| `@frauschert/ts-guard/compound` | Compound/collection/format/promise guards, `ArrayConstraints`, `AbstractConstructor`, `URLConstraints`, `UUIDConstraints`, `UUIDVersion`, `EnumLike`, `Primitive`, and core types |
+| `@frauschert/ts-guard/compound` | Compound/collection/format/promise guards, parsing/assertion helpers, `ArrayConstraints`, `AbstractConstructor`, `URLConstraints`, `UUIDConstraints`, `UUIDVersion`, `EnumLike`, `Primitive`, and core types |
 | `@frauschert/ts-guard/node` | Node.js guards (`isBuffer`, `isEventEmitter`, `isStream`) and core types |
-| `@frauschert/ts-guard/debug` | Optional path-aware explain mode (`explain`, `withLabel`, `formatIssues`, `explain*` combinators) |
+| `@frauschert/ts-guard/debug` | Optional path-aware explain mode (`explain`, `withLabel`, `isExplainGuard`, `formatIssues`, `explain*` combinators) |
 | `@frauschert/ts-guard/standard` | Zero-dependency [Standard Schema v1](https://standardschema.dev/) adapter (`toStandardSchema`, `isStandardSchema`, and spec types) |
 
 ```typescript
@@ -108,7 +108,12 @@ Every guard is a **factory function** that returns a `Guard<T>` (`(x: unknown) =
 | `isNullish(guard)` | `Guard<T \| null \| undefined>` | Allows `null`, `undefined`, or values matching `guard` |
 | `isNot(guard)` | `<U>(x: U) => x is Exclude<U, T>` | Negates a guard and narrows unions / `.filter()` |
 | `isLazy(getGuard)` | `Guard<T>` | Lazily resolves and caches a guard for recursive types |
-| `assertGuard(guard, value, message?)` | `asserts value is T` | Throws `TypeError` when `guard(value)` returns `false` |
+| `assertGuard(guard, value, message?)` | `asserts value is T` | Throws `TypeError` on failure (formats `ExplainGuard` issues automatically) |
+| `createAssert(guard, defaultMessage?)` | `GuardAssertion<T>` | Returns a reusable assertion function; annotate explicitly for narrowing |
+| `parse(guard, value, message?)` | `T` | Returns `value` if valid or throws `TypeError` |
+| `safeParse(guard, value, message?)` | `SafeParseResult<T>` | Returns `{ ok: true, value }` or `{ ok: false, error: TypeError }` |
+| `parseJSON(guard, raw, message?)` | `ParseJSONResult<T>` | Parses JSON safely (`SyntaxError`) and validates (`TypeError`) |
+| `withDefault(guard, fallback)` | `(value: unknown) => T` | Returns `value` if valid, otherwise `fallback` |
 | `refine(guard, predicate)` | `Guard<U>` / `Guard<T>` | Refines a guard with a custom boolean or branded type predicate |
 | `isLiteral(value)` | `Guard<T>` | Strict equality for primitives (`string`, `number`, `boolean`, `bigint`) |
 | `isOneOf(values)` | `Guard<T[number]>` | Matches any primitive in a non-empty tuple |
@@ -294,6 +299,48 @@ const form = useForm({
 // Runtime check for any Standard Schema v1 object
 const checkSchema = isStandardSchema();
 checkSchema(userSchema); // true
+```
+
+## Parsing & Assertion Helpers
+
+Available from `@frauschert/ts-guard` and `@frauschert/ts-guard/compound` (zero runtime coupling to `/debug`; automatically formats structured issues when passed an `ExplainGuard`):
+
+```typescript
+import {
+  type GuardAssertion,
+  createAssert,
+  isNumber,
+  isObject,
+  isString,
+  parse,
+  parseJSON,
+  safeParse,
+  withDefault,
+} from "@frauschert/ts-guard";
+
+const isUser = isObject({ id: isNumber(), name: isString() });
+
+// Expression-level parsing (throws TypeError on failure)
+const user = parse(isUser, unknownInput);
+
+// Non-throwing result
+const result = safeParse(isUser, unknownInput);
+if (result.ok) {
+  console.log(result.value.name);
+} else {
+  console.error(result.error); // TypeError
+}
+
+// Safe JSON.parse + validation (SyntaxError | TypeError on failure)
+const jsonResult = parseJSON(isUser, rawJsonString);
+
+// Fallback on invalid input (great for config / env / storage)
+const toPort = withDefault(isNumber({ integer: true, min: 1, max: 65535 }), 3000);
+const port = toPort(maybePort);
+
+// Reusable assertion function (annotate explicitly with GuardAssertion<T> for TS2775)
+const assertUser: GuardAssertion<{ id: number; name: string }> = createAssert(isUser);
+assertUser(unknownInput);
 ```
 
 ## Benchmarks

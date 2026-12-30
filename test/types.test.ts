@@ -1,9 +1,16 @@
 import {
   type AsyncGuard,
+  type ErrorMessage,
   type Guard,
+  type GuardAssertion,
   type MemoizeOptions,
+  type ParseJSONResult,
+  type SafeParseFailure,
+  type SafeParseResult,
+  type SafeParseSuccess,
   type TypeOf,
   assertGuard,
+  createAssert,
   isArray,
   isArrayOf,
   isBigInt,
@@ -49,9 +56,21 @@ import {
   isUnion,
   isUUID,
   memoize,
+  parse,
+  parseJSON,
   refine,
+  safeParse,
+  withDefault,
 } from "../src";
-import { type ExplainGuard, type ExplainResult, explain, explainObject, withLabel } from "../src/debug";
+import {
+  type ExplainGuard,
+  type ExplainGuardPredicate,
+  type ExplainResult,
+  explain,
+  explainObject,
+  isExplainGuard,
+  withLabel,
+} from "../src/debug";
 import type {
   AsyncGuard as PrimitiveAsyncGuard,
   BigIntConstraints,
@@ -65,9 +84,15 @@ import type {
   ArrayConstraints,
   AsyncGuard as CompoundAsyncGuard,
   EnumLike,
+  ErrorMessage as CompoundErrorMessage,
   Guard as CompoundGuard,
+  GuardAssertion as CompoundGuardAssertion,
   JsonValue,
+  ParseJSONResult as CompoundParseJSONResult,
   Primitive,
+  SafeParseFailure as CompoundSafeParseFailure,
+  SafeParseResult as CompoundSafeParseResult,
+  SafeParseSuccess as CompoundSafeParseSuccess,
   TypeOf as CompoundTypeOf,
   TypedArray,
   URLConstraints,
@@ -308,6 +333,22 @@ describe("compile-time type inference", () => {
     assertType<AssertEqual<typeof result, ExplainResult<{ id: BrandedId; score: number }>>>(true);
 
     expect(result.ok).toBe(true);
+
+    const checkExplain: ExplainGuardPredicate = isExplainGuard();
+    assertType<AssertEqual<TypeOf<ReturnType<typeof isExplainGuard>>, ExplainGuard<unknown>>>(true);
+    const _asExplainGuardCheck: Guard<ExplainGuard<unknown>> = checkExplain;
+
+    const typedGuard: Guard<{ id: number }> = isObject({ id: isNumber() });
+    if (checkExplain(typedGuard)) {
+      assertType<AssertEqual<typeof typedGuard, ExplainGuard<{ id: number }>>>(true);
+    }
+
+    const unknownCandidate: unknown = userExplain;
+    if (checkExplain(unknownCandidate)) {
+      assertType<AssertEqual<typeof unknownCandidate, ExplainGuard<unknown>>>(true);
+    }
+
+    expect(_asExplainGuardCheck(userExplain)).toBe(true);
   });
 
   it("should infer exact types for the standard schema adapter", () => {
@@ -352,5 +393,54 @@ describe("compile-time type inference", () => {
     expect(stdGuard(explainSchema)).toBe(true);
     expect(_asGuard({ name: "Ada", age: 36 })).toBe(true);
     expect(validateResult.issues).toBeUndefined();
+  });
+
+  it("should infer exact types for parsing and assertion helpers", () => {
+    assertType<AssertEqual<ErrorMessage, CompoundErrorMessage>>(true);
+    assertType<AssertEqual<GuardAssertion<string>, CompoundGuardAssertion<string>>>(true);
+    assertType<AssertEqual<SafeParseSuccess<string>, CompoundSafeParseSuccess<string>>>(true);
+    assertType<AssertEqual<SafeParseFailure, CompoundSafeParseFailure>>(true);
+    assertType<AssertEqual<SafeParseResult<string>, CompoundSafeParseResult<string>>>(true);
+    assertType<AssertEqual<ParseJSONResult<string>, CompoundParseJSONResult<string>>>(true);
+
+    const isUser = isObject({ id: isNumber(), name: isString() });
+    type User = { id: number; name: string };
+
+    const parsed = parse(isUser, { id: 1, name: "Ada" });
+    assertType<AssertEqual<typeof parsed, User>>(true);
+
+    const safe = safeParse(isUser, { id: 1, name: "Ada" });
+    assertType<AssertEqual<typeof safe, SafeParseResult<User>>>(true);
+    if (safe.ok) {
+      assertType<AssertEqual<typeof safe.value, User>>(true);
+    } else {
+      assertType<AssertEqual<typeof safe.error, TypeError>>(true);
+    }
+
+    const jsonRes = parseJSON(isUser, '{"id":1,"name":"Ada"}');
+    assertType<AssertEqual<typeof jsonRes, ParseJSONResult<User>>>(true);
+    if (jsonRes.ok) {
+      assertType<AssertEqual<typeof jsonRes.value, User>>(true);
+    } else {
+      assertType<AssertEqual<typeof jsonRes.error, SyntaxError | TypeError>>(true);
+    }
+
+    const toChoice = withDefault(isOneOf(["a", "b"] as const), "a");
+    assertType<AssertEqual<typeof toChoice, (value: unknown) => "a" | "b">>(true);
+
+    // @ts-expect-error fallback must match guard type without widening
+    const _invalidFallback = withDefault(isOneOf(["a", "b"] as const), "c");
+    expect(_invalidFallback("a")).toBe("a");
+
+    const assertStr: GuardAssertion<string> = createAssert(isString());
+    const unknownVal: unknown = "hello";
+    assertStr(unknownVal);
+    assertType<AssertEqual<typeof unknownVal, string>>(true);
+
+    expect(parsed).toEqual({ id: 1, name: "Ada" });
+    expect(safe.ok).toBe(true);
+    expect(jsonRes.ok).toBe(true);
+    expect(toChoice("z")).toBe("a");
+    expect(unknownVal).toBe("hello");
   });
 });

@@ -12,6 +12,7 @@ import {
   explainUnion,
   formatIssues,
   formatPath,
+  isExplainGuard,
   withLabel,
 } from "./index";
 
@@ -149,5 +150,37 @@ describe("debug / explain mode", () => {
     if (!unionFail.ok) {
       expect(formatIssues(unionFail.issues)).toBe("expected value matching union, received boolean");
     }
+  });
+
+  describe("isExplainGuard", () => {
+    const check = isExplainGuard();
+
+    it("should return the same singleton predicate", () => {
+      expect(isExplainGuard()).toBe(check);
+    });
+
+    it("should accept ExplainGuard instances and functions with an explain method", () => {
+      const customGuard = Object.assign((x: unknown): x is string => typeof x === "string", {
+        explain: () => [],
+      });
+
+      expect(check(explainObject({ a: isString() }))).toBe(true);
+      expect(check(withLabel(isNumber(), "number"))).toBe(true);
+      expect(check(customGuard)).toBe(true);
+    });
+
+    it("should reject plain guards, non-functions, and functions with non-function explain", () => {
+      const badFn = Object.assign((x: unknown): x is string => typeof x === "string", {
+        explain: "not-a-function",
+      });
+
+      expect(check(isString())).toBe(false);
+      expect(check({ explain: () => [] })).toBe(false);
+      expect(check(badFn)).toBe(false);
+      expect(check(null)).toBe(false);
+      expect(check(undefined)).toBe(false);
+      expect(check("str")).toBe(false);
+      expect(check(123)).toBe(false);
+    });
   });
 });

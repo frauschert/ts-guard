@@ -1,3 +1,4 @@
+export { createAssert, parse, parseJSON, safeParse, withDefault } from "../utils/parse";
 export { assertGuard } from "./assertGuard/assertGuard";
 export { isArray } from "./isArray/isArray";
 export { isArrayOf } from "./isArrayOf/isArrayOf";
@@ -45,5 +46,13 @@ export type { InferredObject, PropertyGuards } from "./isObject/isObject";
 export type { TypedArray } from "./isTypedArray/isTypedArray";
 export type { URLConstraints } from "./isURL/isURL";
 export type { UUIDConstraints, UUIDVersion } from "./isUUID/isUUID";
+export type {
+  ErrorMessage,
+  GuardAssertion,
+  ParseJSONResult,
+  SafeParseFailure,
+  SafeParseResult,
+  SafeParseSuccess,
+} from "../utils/parse";
 export type { EnumLike, Primitive } from "../types";
 export type { AsyncGuard, Guard, TypeOf } from "./types";

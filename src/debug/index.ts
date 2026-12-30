@@ -2,21 +2,14 @@ import type { ArrayConstraints } from "../guards/isArrayOf/isArrayOf";
 import { type InferredObject, type PropertyGuards, isObjectCandidate } from "../guards/isObject/isObject";
 import { isPlainObject } from "../guards/isPlainObject/isPlainObject";
 import type { AsyncGuard, Guard, TypeOf } from "../guards/types";
+import { type ExplainGuard, type ExplainGuardPredicate, type ValidationIssue, isExplainGuard } from "./isExplainGuard";
 
-export type { AsyncGuard, Guard, TypeOf };
-
-export interface ValidationIssue {
-  path: (string | number)[];
-  expected: string;
-  received: string;
-  message: string;
-}
+export type { AsyncGuard, ExplainGuard, ExplainGuardPredicate, Guard, TypeOf, ValidationIssue };
+export { isExplainGuard };
 
 export type ExplainResult<T> = { ok: true; value: T; issues: [] } | { ok: false; issues: ValidationIssue[] };
 
-export interface ExplainGuard<T> extends Guard<T> {
-  readonly explain: (value: unknown, path?: readonly (string | number)[]) => ValidationIssue[];
-}
+const checkExplainGuard = isExplainGuard();
 
 const hasOwn = Object.prototype.hasOwnProperty;
 const objectToString = Object.prototype.toString;
@@ -90,17 +83,13 @@ function makeIssue(path: readonly (string | number)[], expected: string, value: 
   };
 }
 
-function isExplainGuard<T>(guard: Guard<T>): guard is ExplainGuard<T> {
-  return typeof (guard as Partial<ExplainGuard<T>>).explain === "function";
-}
-
 function collectIssues<T>(
   guard: Guard<T>,
   value: unknown,
   path: readonly (string | number)[],
   fallbackExpected: string,
 ): ValidationIssue[] {
-  if (isExplainGuard(guard)) {
+  if (checkExplainGuard(guard)) {
     return guard.explain(value, path);
   }
   return guard(value) ? [] : [makeIssue(path, fallbackExpected, value)];
