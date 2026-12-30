@@ -82,6 +82,11 @@ const checks = [
     ...measureFile(path.join(libDir, "debug.mjs")),
     budget: 4 * KB,
   },
+  {
+    label: "lib/standard.mjs",
+    ...measureFile(path.join(libDir, "standard.mjs")),
+    budget: 2 * KB,
+  },
 ];
 
 const labelWidth = Math.max("Target".length, ...checks.map((c) => c.label.length));

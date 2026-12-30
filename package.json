@@ -56,6 +56,16 @@
         "types": "./lib/debug.d.ts",
         "default": "./lib/debug.js"
       }
+    },
+    "./standard": {
+      "import": {
+        "types": "./lib/standard.d.mts",
+        "default": "./lib/standard.mjs"
+      },
+      "require": {
+        "types": "./lib/standard.d.ts",
+        "default": "./lib/standard.js"
+      }
     }
   },
   "engines": {

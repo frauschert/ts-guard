@@ -154,12 +154,31 @@ describe("built package (lib/) consumer smoke test", () => {
     expect(debug.formatIssues(fail.issues)).toBe("name: expected string, received number");
   });
 
+  it("should load and run the './standard' entry point via CommonJS require", () => {
+    const standard = require(path.resolve(rootDir, pkg.exports["./standard"].require.default));
+    const debug = require(path.resolve(rootDir, pkg.exports["./debug"].require.default));
+    const primitive = require(path.resolve(rootDir, pkg.exports["./primitive"].require.default));
+
+    const strSchema = standard.toStandardSchema(primitive.isString());
+    expect(standard.isStandardSchema()(strSchema)).toBe(true);
+    expect(strSchema["~standard"].validate("ok")).toEqual({ value: "ok" });
+    expect(strSchema["~standard"].validate(1)).toEqual({ issues: [{ message: "Invalid value" }] });
+
+    const userSchema = standard.toStandardSchema(
+      debug.explainObject({ name: debug.withLabel(primitive.isString(), "string") }),
+    );
+    expect(userSchema["~standard"].validate({ name: 42 })).toEqual({
+      issues: [{ message: "expected string, received number", path: ["name"] }],
+    });
+  });
+
   it("should load and run all entry points via native Node.js ESM import", () => {
     const mainUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["."].import.default)).href;
     const primitiveUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./primitive"].import.default)).href;
     const compoundUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./compound"].import.default)).href;
     const nodeUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./node"].import.default)).href;
     const debugUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./debug"].import.default)).href;
+    const standardUrl = pathToFileURL(path.resolve(rootDir, pkg.exports["./standard"].import.default)).href;
 
     const script = `
       import assert from "node:assert/strict";
@@ -170,6 +189,7 @@ describe("built package (lib/) consumer smoke test", () => {
       import * as compound from ${JSON.stringify(compoundUrl)};
       import * as nodeGuards from ${JSON.stringify(nodeUrl)};
       import * as debug from ${JSON.stringify(debugUrl)};
+      import * as standard from ${JSON.stringify(standardUrl)};
 
       assert.equal(main.isString()("hello"), true);
       assert.equal(main.isString()(123), false);
@@ -204,6 +224,16 @@ describe("built package (lib/) consumer smoke test", () => {
       const debugFail = debug.explain(userGuard, { name: 42 });
       assert.equal(debugFail.ok, false);
       assert.equal(debug.formatIssues(debugFail.issues), "name: expected string, received number");
+
+      const strSchema = standard.toStandardSchema(primitive.isString());
+      assert.equal(standard.isStandardSchema()(strSchema), true);
+      assert.deepEqual(strSchema["~standard"].validate("ok"), { value: "ok" });
+      assert.deepEqual(strSchema["~standard"].validate(1), { issues: [{ message: "Invalid value" }] });
+
+      const userSchema = standard.toStandardSchema(userGuard);
+      assert.deepEqual(userSchema["~standard"].validate({ name: 42 }), {
+        issues: [{ message: "expected string, received number", path: ["name"] }],
+      });
     `;
 
     execFileSync(process.execPath, ["--input-type=module", "-e", script], {

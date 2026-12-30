@@ -7,6 +7,7 @@ export default defineConfig({
     "guards/compound": "src/guards/compound.ts",
     "guards/node": "src/guards/node.ts",
     debug: "src/debug/index.ts",
+    standard: "src/standard/index.ts",
   },
   format: ["cjs", "esm"],
   dts: true,

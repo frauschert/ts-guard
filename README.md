@@ -54,6 +54,7 @@ All entry points export both ESM and CJS builds plus the core types `Guard`, `As
 | `@frauschert/ts-guard/compound` | Compound/collection/format/promise guards, `ArrayConstraints`, `AbstractConstructor`, `URLConstraints`, `UUIDConstraints`, `UUIDVersion`, `EnumLike`, `Primitive`, and core types |
 | `@frauschert/ts-guard/node` | Node.js guards (`isBuffer`, `isEventEmitter`, `isStream`) and core types |
 | `@frauschert/ts-guard/debug` | Optional path-aware explain mode (`explain`, `withLabel`, `formatIssues`, `explain*` combinators) |
+| `@frauschert/ts-guard/standard` | Zero-dependency [Standard Schema v1](https://standardschema.dev/) adapter (`toStandardSchema`, `isStandardSchema`, and spec types) |
 
 ```typescript
 import { isString, isNumber } from "@frauschert/ts-guard/primitive";
@@ -240,6 +241,59 @@ if (!result.ok) {
   // name: expected non-empty string, received string
   // age: expected integer, received string
 }
+```
+
+## Standard Schema v1
+
+Import from `@frauschert/ts-guard/standard` to wrap any guard into a callable [Standard Schema v1](https://standardschema.dev/) object compatible with tRPC, Hono, TanStack Form/Router, React Hook Form, and other compliant libraries — with zero runtime dependencies.
+
+You don't need to call `["~standard"]` yourself: frameworks invoke it under the hood, while you can still call the returned schema directly like any normal `Guard<T>`.
+
+```typescript
+import { isNumber, isString } from "@frauschert/ts-guard/primitive";
+import { explainObject, withLabel } from "@frauschert/ts-guard/debug";
+import { isStandardSchema, toStandardSchema } from "@frauschert/ts-guard/standard";
+
+// Plain guard (returns a concise message on failure; custom string or function supported)
+const nameSchema = toStandardSchema(isString({ minLength: 1 }), {
+  message: "Name is required",
+});
+
+// ExplainGuard from /debug (automatically emits structured path + message issues)
+const userSchema = toStandardSchema(
+  explainObject({
+    name: withLabel(isString({ minLength: 1 }), "non-empty string"),
+    age: withLabel(isNumber({ integer: true }), "integer"),
+  }),
+);
+
+// Still works directly as a Guard<T>
+if (userSchema(data)) {
+  // data is { name: string; age: number }
+}
+
+// tRPC
+const createUser = publicProcedure.input(userSchema).mutation(({ input }) => {
+  return { id: 1, ...input };
+});
+
+// Hono (with @hono/standard-validator)
+app.post("/users", sValidator("json", userSchema), (c) => {
+  const user = c.req.valid("json");
+  return c.json(user, 201);
+});
+
+// TanStack Form
+const form = useForm({
+  defaultValues: { name: "", age: 0 },
+  validators: {
+    onChange: userSchema,
+  },
+});
+
+// Runtime check for any Standard Schema v1 object
+const checkSchema = isStandardSchema();
+checkSchema(userSchema); // true
 ```
 
 ## Benchmarks

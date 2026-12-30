@@ -75,6 +75,17 @@ import type {
   UUIDVersion,
 } from "../src/guards/compound";
 import type { AsyncGuard as NodeAsyncGuard, Guard as NodeGuard, TypeOf as NodeTypeOf } from "../src/guards/node";
+import {
+  type AsyncGuard as StandardAsyncGuard,
+  type Guard as StandardEntryGuard,
+  type StandardGuard,
+  type StandardGuardProps,
+  type StandardSchemaOptions,
+  type StandardSchemaV1,
+  type TypeOf as StandardTypeOf,
+  isStandardSchema,
+  toStandardSchema,
+} from "../src/standard";
 
 type AssertEqual<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
@@ -297,5 +308,49 @@ describe("compile-time type inference", () => {
     assertType<AssertEqual<typeof result, ExplainResult<{ id: BrandedId; score: number }>>>(true);
 
     expect(result.ok).toBe(true);
+  });
+
+  it("should infer exact types for the standard schema adapter", () => {
+    assertType<AssertEqual<Guard<string>, StandardEntryGuard<string>>>(true);
+    assertType<AssertEqual<AsyncGuard, StandardAsyncGuard>>(true);
+    assertType<AssertEqual<TypeOf<Guard<number>>, StandardTypeOf<Guard<number>>>>(true);
+
+    const objGuard = isObject({
+      name: isString(),
+      age: isNumber(),
+      email: isOptional(isString()),
+    });
+    const opts: StandardSchemaOptions = { message: "bad input" };
+    const objSchema = toStandardSchema(objGuard, opts);
+    type ExpectedObj = { name: string; age: number; email?: string | undefined };
+
+    assertType<AssertEqual<typeof objSchema, StandardGuard<ExpectedObj>>>(true);
+    assertType<AssertEqual<StandardSchemaV1.InferInput<typeof objSchema>, ExpectedObj>>(true);
+    assertType<AssertEqual<StandardSchemaV1.InferOutput<typeof objSchema>, ExpectedObj>>(true);
+    assertType<AssertEqual<TypeOf<typeof objSchema>, ExpectedObj>>(true);
+
+    const _asAnyStandard: StandardSchemaV1 = objSchema;
+    const _asTypedStandard: StandardSchemaV1<ExpectedObj, ExpectedObj> = objSchema;
+    const _asGuard: Guard<ExpectedObj> = objSchema;
+    const _props: StandardGuardProps<ExpectedObj> = objSchema["~standard"];
+    const validateResult = _props.validate({ name: "Ada", age: 36 });
+    assertType<AssertEqual<typeof validateResult, StandardSchemaV1.Result<ExpectedObj>>>(true);
+
+    const explainSchema = toStandardSchema(
+      explainObject({
+        id: withLabel(isNumber(), "number"),
+      }),
+    );
+    assertType<AssertEqual<StandardSchemaV1.InferInput<typeof explainSchema>, { id: number }>>(true);
+    assertType<AssertEqual<StandardSchemaV1.InferOutput<typeof explainSchema>, { id: number }>>(true);
+
+    const stdGuard = isStandardSchema();
+    assertType<AssertEqual<TypeOf<typeof stdGuard>, StandardSchemaV1>>(true);
+
+    expect(stdGuard(_asAnyStandard)).toBe(true);
+    expect(stdGuard(_asTypedStandard)).toBe(true);
+    expect(stdGuard(explainSchema)).toBe(true);
+    expect(_asGuard({ name: "Ada", age: 36 })).toBe(true);
+    expect(validateResult.issues).toBeUndefined();
   });
 });
